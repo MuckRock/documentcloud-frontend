@@ -391,7 +391,7 @@ Selectable text can be rendered in one of two ways:
         />
       {/if}
 
-      {#if canEdit && currentSelection}
+      {#if viewing && canEdit && currentSelection}
         <SelectionToolbar
           page_number={page_number - 1}
           selection={currentSelection}
