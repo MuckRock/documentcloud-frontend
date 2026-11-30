@@ -19,15 +19,11 @@
 
   const {
     mode,
-    first = false,
-    last = false,
-    disabled: disabledProp = false,
+    disabled: disabledProp = {},
     onEdit,
   }: {
     mode: Mode;
-    first?: boolean;
-    last?: boolean;
-    disabled?: boolean;
+    disabled?: boolean | Partial<Record<EditButton, boolean>>;
     onEdit?: (action: EditButton) => void;
   } = $props();
 
@@ -55,10 +51,7 @@
     {:else}
       {@const Icon = editActions.get(action)}
       {@const mode = action === "delete" ? "danger" : "standard"}
-      {@const disabled =
-        disabledProp ||
-        (action === "up" && first) ||
-        (action === "down" && last)}
+      {@const disabled = disabledProp === true || disabledProp[action]}
       <Button
         {disabled}
         {mode}

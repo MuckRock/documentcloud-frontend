@@ -60,5 +60,9 @@
     />
   </NavItem>
 
-  <EditActionsToolbar disabled={selectedCount === 0} mode="bulk" {onEdit} />
+  <EditActionsToolbar
+    mode="bulk"
+    disabled={selectedCount === 0 || { delete: allSelected }}
+    {onEdit}
+  />
 </Flex>

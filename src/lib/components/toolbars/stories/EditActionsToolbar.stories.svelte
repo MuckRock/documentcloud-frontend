@@ -14,9 +14,9 @@
 <!-- One page's controls in edit mode. -->
 <Story name="Page" args={{ mode: "edit" }} />
 
-<Story name="First page" args={{ mode: "edit", first: true }} />
+<Story name="First page" args={{ mode: "edit", disabled: { up: true } }} />
 
-<Story name="Last page" args={{ mode: "edit", last: true }} />
+<Story name="Last page" args={{ mode: "edit", disabled: { down: true } }} />
 
 <!-- Applies to every selected page, so it has no move actions. -->
 <Story name="Bulk" args={{ mode: "bulk" }} />
