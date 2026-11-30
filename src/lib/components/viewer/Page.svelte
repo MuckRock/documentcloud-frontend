@@ -180,8 +180,11 @@ Must be a child of a ViewerContext
         <div class="edit-actions">
           <EditActionsToolbar
             mode="edit"
-            first={page_number === 1}
-            last={page_number === viewer.pages.length}
+            disabled={{
+              up: page_number === 1,
+              down: page_number === viewer.pages.length,
+              delete: viewer.pages.length === 1,
+            }}
             {onEdit}
           />
         </div>

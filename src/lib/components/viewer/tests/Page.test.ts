@@ -72,6 +72,12 @@ describe("Page", () => {
 });
 
 describe("Page in edit mode", () => {
+  const onePage = {
+    ...document,
+    page_count: 1,
+    page_spec: "612.0x792.0:0",
+  };
+
   // Three pages keep the expected orders short.
   const threePages = {
     ...document,
@@ -79,11 +85,11 @@ describe("Page in edit mode", () => {
     page_spec: "612.0x792.0:0-2",
   };
 
-  function renderPages(mode: "edit" | "bulk") {
+  function renderPages(mode: "edit" | "bulk", document = threePages) {
     let viewer!: ViewerState;
     renderInViewer(PageList, {
       props: { onViewer: (v: ViewerState) => (viewer = v) },
-      context: { document: threePages, mode, loadPdf: false },
+      context: { document, mode, loadPdf: false },
     });
     return viewer;
   }
@@ -108,6 +114,12 @@ describe("Page in edit mode", () => {
     expect(page(1).getByLabelText("Move down")).toBeEnabled();
     expect(page(3).getByLabelText("Move up")).toBeEnabled();
     expect(page(3).getByLabelText("Move down")).toBeDisabled();
+  });
+
+  it("can't delete the only page", () => {
+    renderPages("edit", onePage);
+
+    expect(page(1).getByLabelText("Delete")).toBeDisabled();
   });
 
   it("moves a page down one place", async () => {

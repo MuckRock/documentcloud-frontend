@@ -31,18 +31,11 @@ describe("EditActionsToolbar", () => {
     ]);
   });
 
-  it("disables Move up on the first page", () => {
-    render(EditActionsToolbar, { mode: "edit", first: true });
+  it("disables only the actions named in the disabled map", () => {
+    render(EditActionsToolbar, { mode: "edit", disabled: { up: true } });
 
     expect(screen.getByLabelText("Move up")).toBeDisabled();
     expect(screen.getByLabelText("Move down")).toBeEnabled();
-  });
-
-  it("disables Move down on the last page", () => {
-    render(EditActionsToolbar, { mode: "edit", last: true });
-
-    expect(screen.getByLabelText("Move up")).toBeEnabled();
-    expect(screen.getByLabelText("Move down")).toBeDisabled();
   });
 
   it("disables every action when disabled", () => {

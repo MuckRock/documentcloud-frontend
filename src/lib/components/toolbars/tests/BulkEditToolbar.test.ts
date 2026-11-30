@@ -73,7 +73,15 @@ describe("BulkEditToolbar", () => {
     expect(
       screen.getByText(`${PAGE_COUNT} Selected`, { exact: false }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Delete")).toBeEnabled();
+  });
+
+  it("disables Delete when every page is selected", async () => {
+    renderToolbar();
+
+    await fireEvent.click(selectAll());
+
+    expect(screen.getByLabelText("Delete")).toBeDisabled();
+    expect(screen.getByLabelText("Rotate clockwise")).toBeEnabled();
   });
 
   it("selects every page from a partial selection", async () => {
