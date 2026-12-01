@@ -758,17 +758,6 @@ export function userOrgString(document: Document): string {
 }
 
 /**
- * Whether a page should preload a document asset, based on viewer mode
- * @param mode viewer mode
- * @returns {boolean}
- */
-export function shouldPreload(mode: ViewerMode): boolean {
-  return ["document", "notes", "redacting", "annotating", "edit"].includes(
-    mode,
-  );
-}
-
-/**
  * Whether a viewer mode is paginated
  * @param mode
  * @returns {boolean}
