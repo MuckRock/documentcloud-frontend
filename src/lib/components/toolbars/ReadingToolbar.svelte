@@ -78,7 +78,8 @@ Must be a child of a ViewerContext
   let canWrite = $derived(!viewer.embed && document.edit_access);
   let BREAKPOINTS = $derived({
     MENU: width > remToPx(56),
-    SEARCH_MENU: width < remToPx(24),
+    SEARCH_MENU: width < remToPx(32),
+    COMPACT_MENU: width < remToPx(20),
   });
 
   let current = $derived(
@@ -117,53 +118,17 @@ Must be a child of a ViewerContext
         {/each}
       </div>
     {:else}
-      <Dropdown position="bottom-start">
-        {#snippet anchor()}
-          <NavItem>
-            {#snippet start()}
-              {@const CurrentModeIcon = icons[viewer.mode]}
-              {#if CurrentModeIcon}
-                <CurrentModeIcon />
-              {/if}
-            {/snippet}
-            {current}
-            {#snippet end()}
-              <ChevronDown12 />
-            {/snippet}
-          </NavItem>
-        {/snippet}
-        {#snippet inner({ close })}
-          <Menu>
-            {#each readModeDropdownItems.entries() as [value, name]}
-              <MenuItem
-                selected={viewer.mode === value}
-                href={getViewerHref({
-                  document,
-                  mode: value,
-                  embed: viewer.embed,
-                  query,
-                })}
-                preserveQS
-                onclick={close}
-              >
-                {@const ReadModeIcon = icons[value]}
-                {#if ReadModeIcon}
-                  {#snippet icon()}<ReadModeIcon />{/snippet}
-                {/if}
-                {name}
-              </MenuItem>
-            {/each}
-          </Menu>
-        {/snippet}
-      </Dropdown>
-      {#if canWrite}
+      <div class="menus">
         <Dropdown position="bottom-start">
           {#snippet anchor()}
             <NavItem>
               {#snippet start()}
-                <ThreeBars16 />
+                {@const CurrentModeIcon = icons[viewer.mode]}
+                {#if CurrentModeIcon && !BREAKPOINTS.COMPACT_MENU}
+                  <CurrentModeIcon />
+                {/if}
               {/snippet}
-              {$_("mode.modify")}
+              {current}
               {#snippet end()}
                 <ChevronDown12 />
               {/snippet}
@@ -171,23 +136,63 @@ Must be a child of a ViewerContext
           {/snippet}
           {#snippet inner({ close })}
             <Menu>
-              {#each writeModes.entries() as [value, name]}
+              {#each readModeDropdownItems.entries() as [value, name]}
                 <MenuItem
+                  selected={viewer.mode === value}
                   href={getViewerHref({
                     document,
-                    mode: getMode(value),
+                    mode: value,
                     embed: viewer.embed,
                     query,
                   })}
+                  preserveQS
                   onclick={close}
                 >
+                  {@const ReadModeIcon = icons[value]}
+                  {#if ReadModeIcon}
+                    {#snippet icon()}<ReadModeIcon />{/snippet}
+                  {/if}
                   {name}
                 </MenuItem>
               {/each}
             </Menu>
           {/snippet}
         </Dropdown>
-      {/if}
+        {#if canWrite}
+          <Dropdown position="bottom-start">
+            {#snippet anchor()}
+              <NavItem>
+                {#snippet start()}
+                  {#if !BREAKPOINTS.COMPACT_MENU}
+                    <ThreeBars16 />
+                  {/if}
+                {/snippet}
+                {$_("mode.modify")}
+                {#snippet end()}
+                  <ChevronDown12 />
+                {/snippet}
+              </NavItem>
+            {/snippet}
+            {#snippet inner({ close })}
+              <Menu>
+                {#each writeModes.entries() as [value, name]}
+                  <MenuItem
+                    href={getViewerHref({
+                      document,
+                      mode: getMode(value),
+                      embed: viewer.embed,
+                      query,
+                    })}
+                    onclick={close}
+                  >
+                    {name}
+                  </MenuItem>
+                {/each}
+              </Menu>
+            {/snippet}
+          </Dropdown>
+        {/if}
+      </div>
     {/if}
   {/snippet}
   {#snippet right()}
@@ -238,6 +243,11 @@ Must be a child of a ViewerContext
     display: flex;
     padding: 0 1rem;
   }
+
+  .menus {
+    white-space: nowrap;
+  }
+
   .icon {
     flex: 0 0 auto;
     display: inline-flex;
