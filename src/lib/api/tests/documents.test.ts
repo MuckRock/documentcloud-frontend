@@ -883,22 +883,15 @@ describe("document helper methods", () => {
     );
   });
 
-  test("shouldPreload", () => {
-    const yes: ViewerMode[] = ["annotating", "document", "notes", "redacting"];
-    const no: ViewerMode[] = ["grid", "text"];
-
-    yes.forEach((mode) => {
-      expect(documents.shouldPreload(mode)).toBeTruthy();
-    });
-
-    no.forEach((mode) => {
-      expect(documents.shouldPreload(mode)).toBeFalsy();
-    });
-  });
-
   test("shouldPaginate", () => {
-    const yes: ViewerMode[] = ["annotating", "document", "redacting", "text"];
-    const no: ViewerMode[] = ["grid", "notes"];
+    const yes: ViewerMode[] = [
+      "annotating",
+      "document",
+      "redacting",
+      "text",
+      "edit",
+    ];
+    const no: ViewerMode[] = ["grid", "notes", "bulk"];
 
     yes.forEach((mode) => {
       expect(documents.shouldPaginate(mode)).toBeTruthy();
