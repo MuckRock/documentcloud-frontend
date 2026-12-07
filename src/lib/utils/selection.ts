@@ -1,4 +1,37 @@
 import type { Attachment } from "svelte/attachments";
+import type { ReferenceElement } from "@floating-ui/dom";
+import type { BBox } from "$lib/api/types";
+
+import { toPageBox } from "./rect";
+
+/** Something on a page that can become a note or redactions. */
+export interface SelectionSource {
+  /** What the selection popup is anchored to. */
+  reference: ReferenceElement;
+  /** The box a note made from this selection covers. */
+  noteBox(): BBox;
+  /** The boxes to redact for this selection. */
+  redactionBoxes(): BBox[];
+}
+
+/** A text selection on `page`: one note around it, one redaction per line. */
+export function textSource(range: Range, page: HTMLElement): SelectionSource {
+  const pageBox = (rect: Rect) => toPageBox(rect, page.getBoundingClientRect());
+  return {
+    reference: range,
+    noteBox: () => pageBox(range.getBoundingClientRect()),
+    redactionBoxes: () => getTextRects(range).map(pageBox),
+  };
+}
+
+/** A box drawn on the page, which becomes exactly itself. */
+export function boxSource(box: BBox, element: Element): SelectionSource {
+  return {
+    reference: element,
+    noteBox: () => box,
+    redactionBoxes: () => [box],
+  };
+}
 
 export interface Rect {
   left: number;

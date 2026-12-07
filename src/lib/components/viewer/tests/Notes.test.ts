@@ -57,14 +57,18 @@ function doc(overrides: Partial<Document>): Document {
 describe("Notes", () => {
   beforeEach(() => stubViewport({ itemHeight: 300 }));
 
-  it("prompts editors to annotate when there are no notes", () => {
+  it("prompts editors to annotate when there are no notes", async () => {
     renderInViewer(Notes, {
       context: { document: doc({ edit_access: true }), notes: [] },
     });
 
-    // the empty state links back to the document, where notes are drawn
+    // the empty state links back to the document, ready to draw a note
     const cta = screen.getByRole("link", { name: "Annotate this Document" });
     expect(cta.getAttribute("href")).toContain("mode=document");
+
+    cta.addEventListener("click", (e) => e.preventDefault());
+    await fireEvent.click(cta);
+    expect(provided.viewer!.tool).toBe("rectangle");
   });
 
   it("shows no annotate CTA for viewers without edit access", () => {

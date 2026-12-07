@@ -36,7 +36,9 @@ Must be a child of a ViewerContext
       <h2>{$_("notes.empty")}</h2>
       {#if document.edit_access}
         <p>
-          <a href={annotate}> {$_("notes.cta")}</a>
+          <a href={annotate} onclick={() => viewer.setTool("rectangle")}>
+            {$_("notes.cta")}</a
+          >
         </p>
       {/if}
     </Empty>

@@ -5,7 +5,7 @@ Must be a child of a ViewerContext.
 -->
 <script lang="ts">
   import SelectionToolbar from "../SelectionToolbar.svelte";
-  import { selection } from "$lib/utils/selection";
+  import { selection, textSource } from "$lib/utils/selection";
 
   interface Props {
     text: string;
@@ -38,7 +38,7 @@ Must be a child of a ViewerContext.
   <p {@attach selection((r) => (range = r))} {@attach selectInitial}>{text}</p>
 
   {#if range && page}
-    <SelectionToolbar selection={range} page_number={0} pageRef={page} />
+    <SelectionToolbar source={textSource(range, page)} page_number={0} />
   {/if}
 </div>
 

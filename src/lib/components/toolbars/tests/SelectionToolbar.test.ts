@@ -48,6 +48,7 @@ import SelectionToolbar from "../SelectionToolbar.svelte";
 import { renderInViewer } from "../../viewer/tests/renderInViewer";
 import { document } from "@/test/fixtures/documents";
 import { stubTextLayout } from "@/test/helpers/stubTextLayout";
+import { boxSource, textSource } from "$lib/utils/selection";
 
 describe("SelectionToolbar", () => {
   let unstub: () => void;
@@ -59,6 +60,7 @@ describe("SelectionToolbar", () => {
   // A 200x400 page with "Hello world" at y=40 and "again" at y=80.
   beforeEach(() => {
     goto.mockClear();
+    ondone.mockClear();
     window.getSelection()!.removeAllRanges();
 
     pageRef = window.document.createElement("div");
@@ -84,13 +86,16 @@ describe("SelectionToolbar", () => {
     return range;
   }
 
-  function renderToolbar(
-    selection: Range,
-    context: Partial<Parameters<typeof renderInViewer>[1]["context"]> = {},
-  ) {
+  const ondone = vi.fn();
+
+  function renderToolbar(source: Range | ReturnType<typeof boxSource>) {
     return renderInViewer(SelectionToolbar, {
-      props: { selection, page_number: 2, pageRef },
-      context: { document, loadPdf: false, ...context },
+      props: {
+        source: source instanceof Range ? textSource(source, pageRef) : source,
+        page_number: 2,
+        ondone,
+      },
+      context: { document, loadPdf: false },
     });
   }
 
@@ -117,7 +122,7 @@ describe("SelectionToolbar", () => {
       content: "",
       access: "private",
     });
-    expect(window.getSelection()!.rangeCount).toBe(0);
+    expect(ondone).toHaveBeenCalledOnce();
   });
 
   it("keeps a new note inside the page when the selection overflows it", async () => {
@@ -153,7 +158,26 @@ describe("SelectionToolbar", () => {
         page_number: 2,
       },
     ]);
-    expect(window.getSelection()!.rangeCount).toBe(0);
+    expect(ondone).toHaveBeenCalledOnce();
+  });
+
+  it("turns a drawn box into exactly one redaction", async () => {
+    const box = { x1: 0.2, x2: 0.6, y1: 0.3, y2: 0.4 };
+    renderToolbar(boxSource(box, pageRef));
+
+    await fireEvent.click(screen.getByRole("button", { name: "Redact" }));
+
+    expect(provided.viewer!.redactions).toEqual([{ ...box, page_number: 2 }]);
+    expect(ondone).toHaveBeenCalledOnce();
+  });
+
+  it("starts a note covering exactly a drawn box", async () => {
+    const box = { x1: 0.2, x2: 0.6, y1: 0.3, y2: 0.4 };
+    renderToolbar(boxSource(box, pageRef));
+
+    await fireEvent.click(screen.getByRole("button", { name: "Annotate" }));
+
+    expect(provided.viewer!.newNote).toMatchObject({ ...box, page_number: 2 });
   });
 
   it("keeps redactions already pending", async () => {

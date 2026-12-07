@@ -28,6 +28,7 @@ Must be a child of a ViewerContext
   import Search from "$lib/components/forms/Search.svelte";
   import NavItem from "$lib/components/common/NavItem.svelte";
   import Tab from "$lib/components/common/Tab.svelte";
+  import ToolMenu from "$lib/components/toolbars/ToolMenu.svelte";
 
   import { remToPx } from "$lib/utils/layout";
   import { getQuery } from "$lib/utils/search";
@@ -190,7 +191,10 @@ Must be a child of a ViewerContext
     {/if}
   {/snippet}
   {#snippet right()}
-    <Flex justify="end">
+    <Flex justify="end" align="center">
+      {#if canWrite && viewer.canDrawBoxes && viewer.mode === "document"}
+        <ToolMenu />
+      {/if}
       {#if BREAKPOINTS.MENU && canWrite}
         {#each writeModes as [value, name]}
           <Button

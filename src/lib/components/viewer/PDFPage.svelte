@@ -28,6 +28,7 @@ Selectable text can be rendered in one of two ways:
   import Page from "./Page.svelte";
   import RedactionLayer, { pending } from "./RedactionLayer.svelte";
   import SelectionToolbar from "$lib/components/toolbars/SelectionToolbar.svelte";
+  import RectangleSelectLayer from "./RectangleSelectLayer.svelte";
 
   // writable ui
   import { highlight } from "$lib/utils/search";
@@ -35,7 +36,7 @@ Selectable text can be rendered in one of two ways:
   import { getViewerState } from "$lib/state/viewer.svelte";
   import { getQuery } from "$lib/utils/search";
   import { getNotes } from "$lib/utils/viewer";
-  import { selection } from "$lib/utils/selection";
+  import { selection, textSource } from "$lib/utils/selection";
   import { Page as PageClass } from "$lib/utils/page.svelte";
   import { PT_TO_PX } from "$lib/utils/pageSize";
   import { normalizeAngle } from "$lib/utils/normalizeAngle";
@@ -400,6 +401,11 @@ Selectable text can be rendered in one of two ways:
         </div>
       {/if}
 
+      <!-- Before the note layer, so open notes and their tabs stay clickable. -->
+      {#if viewing && canEdit && viewer.activeTool === "rectangle"}
+        <RectangleSelectLayer page_number={index} />
+      {/if}
+
       {#if viewing}
         <AnnotationLayer page_number={index} />
       {/if}
@@ -408,11 +414,11 @@ Selectable text can be rendered in one of two ways:
         <RedactionLayer page_number={index} id={document.id.toString()} />
       {/if}
 
-      {#if viewing && canEdit && currentSelection}
+      {#if viewing && canEdit && currentSelection && viewer.activeTool === "text"}
         <SelectionToolbar
           page_number={page_number - 1}
-          selection={currentSelection}
-          pageRef={textContainer!}
+          source={textSource(currentSelection, textContainer!)}
+          ondone={() => window.getSelection()?.removeAllRanges()}
         />
       {/if}
     </div>
@@ -461,6 +467,7 @@ Selectable text can be rendered in one of two ways:
   .word {
     color: transparent;
     position: absolute;
+    cursor: text;
   }
 
   .selectable-text.embedded {
@@ -502,7 +509,7 @@ Selectable text can be rendered in one of two ways:
 
   .selectable-text :global(::selection) {
     color: transparent;
-    background: Highlight;
+    background: var(--selection-bg, Highlight);
   }
 
   /* pdfjs's TextLayer adds the rotation to a data attribute

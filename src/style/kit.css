@@ -78,6 +78,9 @@ Updated variables and styles for new SvelteKit routes
   --note-private: var(--blue-3);
   --note-org: var(--green-3);
 
+  /* Text and rectangle selections on a page share one colour. */
+  --selection-bg: Highlight;
+
   /* Text-size styles */
   --action: 12px;
 

@@ -17,16 +17,12 @@ Must be a child of a ViewerContext
   import Portal from "$lib/components/layouts/Portal.svelte";
   import Modal from "$lib/components/layouts/Modal.svelte";
 
-  import { remToPx } from "$lib/utils/layout";
   import { getViewerState } from "$lib/state/viewer.svelte";
 
   const viewer = getViewerState();
   let document = $derived(viewer.document!);
 
-  let width: number = $state(800);
   let confirmOpen = $state(false);
-
-  let showLabels = $derived(width > remToPx(28));
 
   function onDiscard() {
     if (confirm($_("redact.cancelWarning"))) {
@@ -50,7 +46,6 @@ Must be a child of a ViewerContext
     class="pending-redactions"
     role="region"
     aria-label={$_("redact.title")}
-    bind:clientWidth={width}
     transition:fly={{ duration: 150, y: -8 }}
   >
     <span class="count">
@@ -65,7 +60,7 @@ Must be a child of a ViewerContext
       onclick={viewer.undoRedactions}
     >
       <Undo16 />
-      {#if showLabels}{$_("redact.undo")}{/if}
+      <span class="label">{$_("redact.undo")}</span>
     </Button>
     <Button
       ghost
@@ -76,7 +71,7 @@ Must be a child of a ViewerContext
       onclick={onDiscard}
     >
       <X16 />
-      {#if showLabels}{$_("redact.cancel")}{/if}
+      <span class="label">{$_("redact.cancel")}</span>
     </Button>
     <Button
       size="small"
@@ -121,6 +116,12 @@ Must be a child of a ViewerContext
     border-radius: 0.75rem;
     box-shadow: var(--shadow-2);
     white-space: nowrap;
+  }
+
+  @media (max-width: 40rem) {
+    .label {
+      display: none;
+    }
   }
 
   .count {

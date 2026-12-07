@@ -1,3 +1,9 @@
+<!-- @component
+Popup over a selection, from either selection tool, that turns it into a note
+or redactions.
+
+Must be a child of a ViewerContext
+-->
 <script lang="ts">
   import { _ } from "svelte-i18n";
   import {
@@ -12,15 +18,16 @@
 
   import Action from "$lib/components/common/Action.svelte";
   import { getViewerState } from "$lib/state/viewer.svelte";
-  import { getTextRects, type Rect } from "$lib/utils/selection";
+  import type { SelectionSource } from "$lib/utils/selection";
 
   interface Props {
-    selection: Range;
-    page_number: number;
-    pageRef: HTMLElement;
+    source: SelectionSource;
+    page_number: number; // 0-indexed
+    /** Called after the selection becomes a note or redactions. */
+    ondone?: () => void;
   }
 
-  let { selection, page_number, pageRef }: Props = $props();
+  let { source, page_number, ondone }: Props = $props();
 
   const viewer = getViewerState();
 
@@ -29,10 +36,11 @@
 
   $effect(() => {
     if (!toolbar) return;
+    const { reference } = source;
 
-    return autoUpdate(selection, toolbar, async () => {
+    return autoUpdate(reference, toolbar, async () => {
       if (!toolbar) return;
-      const { x, y } = await computePosition(selection, toolbar, {
+      const { x, y } = await computePosition(reference, toolbar, {
         placement: "top",
         middleware: [offset(8), shift({ padding: 8 }), flip({ padding: 40 })],
       });
@@ -41,40 +49,22 @@
     });
   });
 
-  function clearSelection() {
-    window.getSelection()?.removeAllRanges();
-  }
-
-  function getBounds({ left, right, top, bottom }: Rect) {
-    const r = pageRef.getBoundingClientRect();
-
-    const clamp = (n: number) => Math.min(1, Math.max(0, n));
-    const x1 = clamp((left - r.left) / r.width);
-    const x2 = clamp((right - r.left) / r.width);
-    const y1 = clamp((top - r.top) / r.height);
-    const y2 = clamp((bottom - r.top) / r.height);
-
-    return { x1, x2, y1, y2 };
-  }
-
   function addAnnotation() {
-    const rect = selection.getBoundingClientRect();
     viewer.newNote = {
-      ...getBounds(rect),
+      ...source.noteBox(),
       page_number,
       title: "",
       content: "",
       access: "private",
     };
-
-    clearSelection();
+    ondone?.();
   }
 
   function addRedactions() {
-    const rects = getTextRects(selection);
-    viewer.addRedactions(rects.map((r) => ({ ...getBounds(r), page_number })));
-
-    clearSelection();
+    viewer.addRedactions(
+      source.redactionBoxes().map((box) => ({ ...box, page_number })),
+    );
+    ondone?.();
   }
 </script>
 
@@ -99,6 +89,8 @@
     position: absolute;
     left: var(--left);
     top: var(--top);
+    /* above the note layer, whichever selection tool placed it */
+    z-index: var(--z-note);
     display: flex;
     flex-direction: row;
     gap: 0.25rem;

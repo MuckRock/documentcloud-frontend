@@ -195,6 +195,15 @@
   "annotation": {
     "by": "Angemerkt von {name}"
   },
+  "tools": {
+    "label": "Auswahlwerkzeug",
+    "text": "Text auswählen",
+    "rectangle": "Bereich auswählen"
+  },
+  "redact": {
+    "pending": "{n, plural, one {# ausstehende Schwärzung} other {# ausstehende Schwärzungen}}",
+    "apply": "Anwenden"
+  },
   "zoom": {
     "fitWidth": "Breite anpassen",
     "fitHeight": "Höhe anpassen",

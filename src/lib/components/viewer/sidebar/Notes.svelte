@@ -11,6 +11,7 @@
 
   import { canonicalUrl, pageUrl } from "$lib/api/documents";
   import { noteUrl, isPageLevel } from "$lib/api/notes";
+  import { getViewerState } from "$lib/state/viewer.svelte";
 
   interface Props {
     document: Document;
@@ -18,6 +19,8 @@
   }
 
   let { document, notes }: Props = $props();
+
+  const viewer = getViewerState();
   let annotate = $derived(canonicalUrl(document).href);
 </script>
 
@@ -52,7 +55,12 @@
         <Note24 />
         <p>{$_("notes.empty")}</p>
         {#if document.edit_access}
-          <Button ghost mode="primary" href={annotate}>
+          <Button
+            ghost
+            mode="primary"
+            href={annotate}
+            onclick={() => viewer.setTool("rectangle")}
+          >
             {$_("notes.cta")}
           </Button>
         {/if}

@@ -27,7 +27,7 @@ import { pdfModified } from "$lib/utils/pdfModified";
 import { openSignedRange } from "$lib/utils/pdfRange";
 import { EditHistory } from "$lib/state/edit.svelte";
 import { getPendingLayout } from "$lib/state/pendingLayout";
-import { SvelteSet } from "svelte/reactivity";
+import { MediaQuery, SvelteSet } from "svelte/reactivity";
 import { pagesFromSpec } from "$lib/utils/pageSize";
 
 if (!pdfjs.GlobalWorkerOptions.workerSrc) {
@@ -36,6 +36,8 @@ if (!pdfjs.GlobalWorkerOptions.workerSrc) {
     import.meta.url,
   ).href;
 }
+
+export type Tool = "text" | "rectangle";
 
 export class ViewerState {
   // document parts
@@ -65,6 +67,19 @@ export class ViewerState {
   currentNote: Nullable<Note> = $state(null);
   newNote: Nullable<Partial<Note> & BBox> = $state(null);
   editingNoteId: Nullable<Note["id"]> = $state(null);
+
+  // selection tools
+  tool: Tool = $state("text");
+  rectSelection: Nullable<BBox & { page_number: number }> = $state(null);
+  #finePointer = new MediaQuery("(pointer: fine)");
+  /** Touch screens can't draw boxes, so they only offer text selection. */
+  canDrawBoxes = $derived(this.#finePointer.current);
+  activeTool: Tool = $derived(this.canDrawBoxes ? this.tool : "text");
+
+  setTool = (tool: Tool) => {
+    this.tool = tool;
+    this.rectSelection = null;
+  };
 
   /** Put a saved note in place of `replaces` until the document's notes are refetched. */
   replaceNote = (note: Maybe<Note>, replaces?: Nullable<Note>) => {

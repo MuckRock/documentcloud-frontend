@@ -138,6 +138,7 @@ layouts, stories, and tests.
     if (hashPage) {
       viewer.goToPage(hashPage);
     }
+    if (viewer.mode !== mode) viewer.rectSelection = null;
     viewer.mode = mode;
     viewer.currentNote = viewer.notes.find(noteMatchingPageHash) ?? null;
     // Scroll if there's a note in the URL or we're past page 1

@@ -452,6 +452,11 @@
     "editing": "Edit",
     "search": "Results"
   },
+  "tools": {
+    "label": "Selection tool",
+    "text": "Select text",
+    "rectangle": "Select area"
+  },
   "zoom": {
     "zoom": "Zoom",
     "size": "Size",

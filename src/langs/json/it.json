@@ -383,6 +383,11 @@
     "redacting": "Redassero",
     "editing": "Modifica"
   },
+  "tools": {
+    "label": "Strumento di selezione",
+    "text": "Seleziona testo",
+    "rectangle": "Seleziona area"
+  },
   "zoom": {
     "zoom": "Zoom",
     "size": "Dimensione",
@@ -495,6 +500,8 @@
     }
   },
   "redact": {
+    "pending": "{n, plural, one {# oscuramento in sospeso} other {# oscuramenti in sospeso}}",
+    "apply": "Applica",
     "confirm": "Salva",
     "confirmTitle": "Cancellazioni",
     "really": "Siete sicuri di voler cancellare il documento attuale? Se continuare, lo visualizzatore del documento sar\u00e0 inaccessibile temporaneamente mentre il documento riprocessa con le cancellazioni in atto. Questo cambio \u00e8 irreversibile.",

@@ -383,6 +383,11 @@
     "redacting": "R\u00e9\u00e9dact",
     "editing": "Modifier"
   },
+  "tools": {
+    "label": "Outil de s\u00e9lection",
+    "text": "S\u00e9lectionner du texte",
+    "rectangle": "S\u00e9lectionner une zone"
+  },
   "zoom": {
     "zoom": "Zoom",
     "size": "Taille",
@@ -495,6 +500,8 @@
     }
   },
   "redact": {
+    "pending": "{n, plural, one {# caviardage en attente} other {# caviardages en attente}}",
+    "apply": "Appliquer",
     "confirm": "Enregistrer",
     "confirmTitle": "Enregistrer les r\u00e9dactions",
     "really": "\u00cates-vous s\u00fbr de vouloir effacer le document actuel ? Si vous continuez, le lecteur de documents sera inacc\u00e8sible temporairement tandis que le document se r\u00e9proc\u00e8de avec les effacements en place. Cette modification est irr\u00e9versible.",

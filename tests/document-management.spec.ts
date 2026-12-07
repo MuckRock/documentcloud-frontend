@@ -1,5 +1,6 @@
 import { test, expect } from "./helpers/fixtures";
 import {
+  chooseAreaTool,
   drawBox,
   expectPdfRendered,
   fetchDoc,
@@ -19,26 +20,29 @@ test("redact a document", async ({ page, processedDoc }) => {
 
   const { docApiUrl, viewerUrl } = processedDoc;
 
-  // Render first so the redaction layer is sized.
-  await page.goto(`${viewerUrl}?mode=redacting`);
+  // Render first so the page layers are sized.
+  await page.goto(viewerUrl);
   await expectPdfRendered(page);
 
-  // The layer's pointer handlers attach on hydration, so retry the drag until a
-  // redaction box actually registers.
-  const layer = page.locator('.redactions.active[role="application"]').first();
-  await expect(layer).toBeVisible();
+  // Draw a box with the area tool and redact it from the selection popup.
+  const layer = await chooseAreaTool(page);
+  const pending = page.getByRole("region", { name: "Redact Document" });
   await expect(async () => {
     await drawBox(page, layer);
-    await expect(page.locator(".redaction").first()).toBeVisible({
+    await page
+      .getByRole("button", { name: "Redact", exact: true })
+      .click({ timeout: 1_000 });
+    await expect(pending).toContainText("pending redaction", {
       timeout: 1_000,
     });
   }).toPass({ timeout: 20_000 });
+  await expect(page.locator(".redaction").first()).toBeVisible();
 
-  // The toolbar "Save" opens a confirmation modal whose form posts to
+  // "Apply" in the pending bar opens a confirmation modal whose form posts to
   // `?/redact`; confirm there.
   const redactForm = page.locator('form[action*="?/redact"]');
   await openModalForm(
-    page.getByRole("button", { name: "Save", exact: true }),
+    pending.getByRole("button", { name: "Apply", exact: true }),
     redactForm,
   );
   const redactResponse = page.waitForResponse(

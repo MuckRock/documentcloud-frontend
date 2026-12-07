@@ -383,6 +383,11 @@
     "redacting": "Redactar",
     "editing": "Editar"
   },
+  "tools": {
+    "label": "Herramienta de selecci\u00f3n",
+    "text": "Seleccionar texto",
+    "rectangle": "Seleccionar \u00e1rea"
+  },
   "zoom": {
     "zoom": "Zoom",
     "size": "Tama\u00f1o",
@@ -495,6 +500,8 @@
     }
   },
   "redact": {
+    "pending": "{n, plural, one {# redacci\u00f3n pendiente} other {# redacciones pendientes}}",
+    "apply": "Aplicar",
     "confirm": "Guardar",
     "confirmTitle": "Guardar Rechazos",
     "really": "Est\u00e1s seguro de que deseas editar el documento actual? Si contin\u00faa, el espectador del documento se tornar\u00e1 inaccesible temporalmente mientras el documento se reprocesa con las ediciones en lugar. Esta modificaci\u00f3n es irreversibles.",

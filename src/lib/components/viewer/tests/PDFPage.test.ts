@@ -286,6 +286,56 @@ describe("PDFPage", () => {
     });
   });
 
+  describe("rectangle select tool", () => {
+    function stubPointer(fine: boolean) {
+      vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+          ({
+            matches: query === "(pointer: fine)" && fine,
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+          }) as unknown as MediaQueryList,
+      );
+    }
+
+    const rectangleLayer = (container: HTMLElement) =>
+      container.querySelector(".rectangle-select");
+
+    it("covers the page for editors who choose it", () => {
+      stubPointer(true);
+      const { container } = renderPage();
+      expect(rectangleLayer(container)).toBeNull();
+
+      provided.viewer!.setTool("rectangle");
+      flushSync();
+
+      expect(rectangleLayer(container)).not.toBeNull();
+    });
+
+    it("leaves the page selectable for readers", () => {
+      stubPointer(true);
+      const { container } = renderPage({
+        document: { ...document, edit_access: false },
+      });
+
+      provided.viewer!.setTool("rectangle");
+      flushSync();
+
+      expect(rectangleLayer(container)).toBeNull();
+    });
+
+    it("falls back to text selection on touch screens", () => {
+      stubPointer(false);
+      const { container } = renderPage();
+
+      provided.viewer!.setTool("rectangle");
+      flushSync();
+
+      expect(rectangleLayer(container)).toBeNull();
+    });
+  });
+
   describe("selection toolbar", () => {
     let unstub: () => void;
     beforeEach(() => (unstub = stubTextLayout()));

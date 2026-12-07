@@ -55,9 +55,21 @@ export async function expectPdfRendered(page: Page, { timeout = 30_000 } = {}) {
 }
 
 /**
- * Drag a rectangle across a drawing layer (a note annotation layer or a
- * redaction layer). Uses fractional offsets so the box stays within the layer
- * whatever its rendered size.
+ * Switch the viewer to the Rectangle Select tool and return the first page's
+ * drawing layer. Retries until hydration has attached the tool menu's handler.
+ */
+export async function chooseAreaTool(page: Page): Promise<Locator> {
+  const layer = page.locator(".rectangle-select").first();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Select area" }).click();
+    await expect(layer).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  return layer;
+}
+
+/**
+ * Drag a rectangle across a page's Rectangle Select layer. Uses fractional
+ * offsets so the box stays within the layer whatever its rendered size.
  */
 export async function drawBox(
   page: Page,
