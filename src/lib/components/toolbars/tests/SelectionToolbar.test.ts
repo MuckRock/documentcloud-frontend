@@ -8,7 +8,7 @@ import {
   vi,
 } from "vitest";
 import { fireEvent, screen } from "@testing-library/svelte";
-import { get, readable } from "svelte/store";
+import { readable } from "svelte/store";
 
 import type { ViewerState } from "$lib/state/viewer.svelte";
 
@@ -45,7 +45,6 @@ vi.mock("$lib/state/viewer.svelte", async (importOriginal) => {
 });
 
 import SelectionToolbar from "../SelectionToolbar.svelte";
-import { redactions } from "$lib/components/viewer/RedactionLayer.svelte";
 import { renderInViewer } from "../../viewer/tests/renderInViewer";
 import { document } from "@/test/fixtures/documents";
 import { stubTextLayout } from "@/test/helpers/stubTextLayout";
@@ -60,7 +59,6 @@ describe("SelectionToolbar", () => {
   // A 200x400 page with "Hello world" at y=40 and "again" at y=80.
   beforeEach(() => {
     goto.mockClear();
-    redactions.set([]);
     window.getSelection()!.removeAllRanges();
 
     pageRef = window.document.createElement("div");
@@ -134,15 +132,14 @@ describe("SelectionToolbar", () => {
     expect([x1, y1]).toEqual([0, 0]);
   });
 
-  it("adds one redaction per selected line", async () => {
+  it("adds one redaction per selected line as a single undo step, without leaving the document", async () => {
     renderToolbar(select([0, 0], [2, 5]));
 
     await fireEvent.click(screen.getByRole("button", { name: "Redact" }));
 
-    expect(goto).toHaveBeenCalledWith(
-      expect.stringContaining("mode=redacting"),
-    );
-    expect(get(redactions)).toEqual([
+    expect(goto).not.toHaveBeenCalled();
+    expect(provided.viewer!.redactionBatches).toHaveLength(1);
+    expect(provided.viewer!.redactions).toEqual([
       {
         x1: expect.closeTo(19 / 200),
         x2: expect.closeTo(131 / 200),
@@ -163,12 +160,12 @@ describe("SelectionToolbar", () => {
 
   it("keeps redactions already pending", async () => {
     const existing = { x1: 0, x2: 0.1, y1: 0, y2: 0.1, page_number: 0 };
-    redactions.set([existing]);
     renderToolbar(select([1, 0], [1, 5]));
+    provided.viewer!.addRedactions([existing]);
 
     await fireEvent.click(screen.getByRole("button", { name: "Redact" }));
 
-    expect(get(redactions)).toHaveLength(2);
-    expect(get(redactions)[0]).toEqual(existing);
+    expect(provided.viewer!.redactions).toHaveLength(2);
+    expect(provided.viewer!.redactions[0]).toEqual(existing);
   });
 });

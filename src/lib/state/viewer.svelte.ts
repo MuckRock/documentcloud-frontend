@@ -12,6 +12,7 @@ import type {
   Maybe,
   Nullable,
   Note,
+  Redaction,
   ViewerMode,
   Zoom,
   BBox,
@@ -63,6 +64,24 @@ export class ViewerState {
   // notes
   currentNote: Nullable<Note> = $state(null);
   newNote: Nullable<Partial<Note> & BBox> = $state(null);
+
+  // Unsaved redactions, one batch per user action so undo removes every
+  // line of a redacted text selection together.
+  redactionBatches: Redaction[][] = $state([]);
+  redactions: Redaction[] = $derived(this.redactionBatches.flat());
+
+  addRedactions = (batch: Redaction[]) => {
+    if (batch.length === 0) return;
+    this.redactionBatches = [...this.redactionBatches, batch];
+  };
+
+  undoRedactions = () => {
+    this.redactionBatches = this.redactionBatches.slice(0, -1);
+  };
+
+  clearRedactions = () => {
+    this.redactionBatches = [];
+  };
 
   // internal PDF loading state
   #task: Nullable<pdfjs.PDFDocumentLoadingTask> = null;

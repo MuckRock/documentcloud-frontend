@@ -210,7 +210,7 @@ describe("Zoom", () => {
   });
 
   describe("switching modes", () => {
-    it.each(["annotating", "redacting"])(
+    it.each(["annotating"])(
       "keeps the zoom when entering %s mode",
       async (mode) => {
         const user = userEvent.setup();

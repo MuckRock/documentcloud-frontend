@@ -44,12 +44,7 @@ export const READING_MODES = new Set<ReadMode>([
   "search",
 ]);
 
-export const WRITING_MODES = new Set<WriteMode>([
-  "annotating",
-  "redacting",
-  "edit",
-  "bulk",
-]);
+export const WRITING_MODES = new Set<WriteMode>(["annotating", "edit", "bulk"]);
 
 export const MODES = new Set<ViewerMode>([...READING_MODES, ...WRITING_MODES]);
 
@@ -772,14 +767,7 @@ export function userOrgString(document: Document): string {
  * @returns {boolean}
  */
 export function shouldPaginate(mode: ViewerMode): boolean {
-  return [
-    "document",
-    "text",
-    "annotating",
-    "redacting",
-    "search",
-    "edit",
-  ].includes(mode);
+  return ["document", "text", "annotating", "search", "edit"].includes(mode);
 }
 
 /**

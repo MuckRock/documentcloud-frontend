@@ -25,7 +25,7 @@ Must be a child of a ViewerContext
   import LoadingToolbar from "../toolbars/LoadingToolbar.svelte";
   import PaginationToolbar from "../toolbars/PaginationToolbar.svelte";
   import ReadingToolbar from "../toolbars/ReadingToolbar.svelte";
-  import RedactionToolbar from "../toolbars/RedactionToolbar.svelte";
+  import PendingRedactions from "../toolbars/PendingRedactions.svelte";
   import EditToolbar from "../toolbars/EditToolbar.svelte";
 
   // state
@@ -38,7 +38,7 @@ Must be a child of a ViewerContext
   let embed = $derived(viewer.embed);
   let mode = $derived(viewer.mode);
   let showPDF = $derived(
-    ["document", "annotating", "redacting", "edit"].includes(viewer.mode),
+    ["document", "annotating", "edit"].includes(viewer.mode),
   );
   let showEdit = $derived(["edit", "bulk"].includes(viewer.mode));
   let showGrid = $derived(["grid", "bulk"].includes(viewer.mode));
@@ -74,8 +74,6 @@ Must be a child of a ViewerContext
           <LoadingToolbar progress={loading} />
         {:else if !embed && mode === "annotating"}
           <AnnotationToolbar />
-        {:else if !embed && mode === "redacting"}
-          <RedactionToolbar />
         {:else if !embed && showEdit}
           <EditToolbar />
         {:else}
@@ -93,6 +91,9 @@ Must be a child of a ViewerContext
           </div>
         {/if}
       </Flex>
+      {#if !embed}
+        <PendingRedactions />
+      {/if}
     {/snippet}
 
     <!-- content -->

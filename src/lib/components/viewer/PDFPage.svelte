@@ -24,7 +24,7 @@ Selectable text can be rendered in one of two ways:
   import AnnotationLayer from "./AnnotationLayer.svelte";
   import Note from "../notes/Note.svelte";
   import Page from "./Page.svelte";
-  import RedactionLayer, { pending, redactions } from "./RedactionLayer.svelte";
+  import RedactionLayer, { pending } from "./RedactionLayer.svelte";
   import SelectionToolbar from "$lib/components/toolbars/SelectionToolbar.svelte";
 
   // writable ui
@@ -313,10 +313,9 @@ Selectable text can be rendered in one of two ways:
   });
 
   let redactions_for_page = $derived(
-    [
-      ...($pending[document.id] ?? []),
-      ...($redactions[document.id] ?? []),
-    ].filter((r) => r.page_number === index),
+    [...($pending[document.id] ?? []), ...viewer.redactions].filter(
+      (r) => r.page_number === index,
+    ),
   );
   let page_level_notes = $derived(
     getNotes(viewer.notes)[index]?.filter((n) => isPageLevel(n)) ?? [],
@@ -389,12 +388,8 @@ Selectable text can be rendered in one of two ways:
         <AnnotationLayer page_number={index} />
       {/if}
 
-      {#if redactions_for_page.length > 0 || viewer.mode === "redacting"}
-        <RedactionLayer
-          page_number={index}
-          active={viewer.mode === "redacting"}
-          id={document.id.toString()}
-        />
+      {#if redactions_for_page.length > 0}
+        <RedactionLayer page_number={index} id={document.id.toString()} />
       {/if}
 
       {#if viewing && canEdit && currentSelection}

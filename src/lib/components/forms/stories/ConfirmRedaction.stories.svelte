@@ -3,6 +3,7 @@
 
   import { defineMeta } from "@storybook/addon-svelte-csf";
   import ConfirmRedaction from "../ConfirmRedaction.svelte";
+  import ViewerContext from "$lib/components/viewer/ViewerContext.svelte";
 
   import doc from "@/test/fixtures/documents/document.json";
 
@@ -17,9 +18,11 @@
 </script>
 
 {#snippet template(args)}
-  <div style="max-width: 66ch;">
-    <ConfirmRedaction {...args} />
-  </div>
+  <ViewerContext {document} notes={[]} loadPdf={false}>
+    <div style="max-width: 66ch;">
+      <ConfirmRedaction {...args} />
+    </div>
+  </ViewerContext>
 {/snippet}
 
 <Story name="default" args={{ document }} />

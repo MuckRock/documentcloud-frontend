@@ -34,7 +34,7 @@
   let sections = $derived(sortedSections(document));
   let totalPages = $derived(viewer.pages.length);
   let showPDF = $derived(
-    ["document", "annotating", "redacting", "edit"].includes(viewer.mode),
+    ["document", "annotating", "edit"].includes(viewer.mode),
   );
   let canEditSections = $derived(!viewer.embed && document.edit_access);
 

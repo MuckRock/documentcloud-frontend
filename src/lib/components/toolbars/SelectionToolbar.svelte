@@ -12,7 +12,6 @@
 
   import Action from "$lib/components/common/Action.svelte";
   import { getViewerState } from "$lib/state/viewer.svelte";
-  import { redactions } from "$lib/components/viewer/RedactionLayer.svelte";
   import { getTextRects, type Rect } from "$lib/utils/selection";
   import { goto } from "$app/navigation";
   import { getViewerHref } from "$lib/utils/viewer";
@@ -78,12 +77,8 @@
   }
 
   function addRedactions() {
-    goto(getViewerHref({ document, mode: "redacting" }));
-
     const rects = getTextRects(selection);
-    const newRedactions = rects.map((r) => ({ ...getBounds(r), page_number }));
-
-    $redactions = [...$redactions, ...newRedactions];
+    viewer.addRedactions(rects.map((r) => ({ ...getBounds(r), page_number })));
 
     clearSelection();
   }

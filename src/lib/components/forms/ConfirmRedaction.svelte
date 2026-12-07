@@ -2,13 +2,13 @@
 Tiny form to confirm that you really want to run a set of redactions,
 which you can't undo.
 
-This almost certainly lives in a modal.
+This almost certainly lives in a modal. Must be a child of a ViewerContext.
 -->
 <script lang="ts">
   import type { Document, Maybe } from "$lib/api/types";
 
   import { enhance } from "$app/forms";
-  import { invalidate, goto } from "$app/navigation";
+  import { invalidate } from "$app/navigation";
 
   import { _ } from "svelte-i18n";
   import { Check16 } from "svelte-octicons";
@@ -16,12 +16,10 @@ This almost certainly lives in a modal.
   import Button from "../common/Button.svelte";
   import Flex from "../common/Flex.svelte";
 
-  import {
-    pending,
-    redactions,
-  } from "$lib/components/viewer/RedactionLayer.svelte";
+  import { pending } from "$lib/components/viewer/RedactionLayer.svelte";
   import { canonicalUrl } from "$lib/api/documents";
   import { load } from "$lib/components/processing/ProcessContext.svelte";
+  import { getViewerState } from "$lib/state/viewer.svelte";
 
   interface Props {
     document: Document;
@@ -29,6 +27,8 @@ This almost certainly lives in a modal.
   }
 
   let { document, onclose }: Props = $props();
+
+  const viewer = getViewerState();
 
   let error: Maybe<string> = $state();
 
@@ -48,13 +48,12 @@ This almost certainly lives in a modal.
       if (result.type === "success") {
         // need to invalidate before navigating
         await invalidate(`document:${document.id}`);
-        $redactions = [];
+        viewer.clearRedactions();
         pending.update((p) => {
           p[document.id] = result.data.redactions;
           return p;
         });
         load();
-        goto("?mode=document");
         onclose?.();
       }
     };
@@ -75,7 +74,7 @@ This almost certainly lives in a modal.
     <input
       type="hidden"
       name="redactions"
-      value={JSON.stringify($redactions)}
+      value={JSON.stringify(viewer.redactions)}
     />
 
     <Flex>

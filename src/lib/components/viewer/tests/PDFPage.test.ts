@@ -54,7 +54,24 @@ vi.mock("$app/state", () => ({
 }));
 vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
 
+// Pass the real provider through, keeping a handle on the state it creates.
+const provided = vi.hoisted(() => ({
+  viewer: null as import("$lib/state/viewer.svelte").ViewerState | null,
+}));
+vi.mock("$lib/state/viewer.svelte", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("$lib/state/viewer.svelte")>();
+  return {
+    ...actual,
+    setViewerState: (viewer: typeof provided.viewer & {}) => {
+      provided.viewer = viewer;
+      return actual.setViewerState(viewer);
+    },
+  };
+});
+
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
+import { flushSync } from "svelte";
 import PDFPage from "../PDFPage.svelte";
 import { renderInViewer } from "./renderInViewer";
 import { Page } from "$lib/utils/page.svelte";
@@ -237,6 +254,36 @@ describe("PDFPage", () => {
 
     expect(canvas.width).toBe(0);
     expect(canvas.height).toBe(0);
+  });
+
+  describe("redactions", () => {
+    const redactionBoxes = (container: HTMLElement) =>
+      container.querySelectorAll(".redactions .redaction");
+
+    it("shows unsaved redactions on their page", () => {
+      const { container } = renderPage();
+
+      provided.viewer!.addRedactions([
+        { x1: 0.1, x2: 0.5, y1: 0.1, y2: 0.2, page_number: 0 },
+        { x1: 0.1, x2: 0.5, y1: 0.1, y2: 0.2, page_number: 3 },
+      ]);
+      flushSync();
+
+      expect(redactionBoxes(container)).toHaveLength(1);
+    });
+
+    it("removes them once undone", () => {
+      const { container } = renderPage();
+      provided.viewer!.addRedactions([
+        { x1: 0.1, x2: 0.5, y1: 0.1, y2: 0.2, page_number: 0 },
+      ]);
+      flushSync();
+
+      provided.viewer!.undoRedactions();
+      flushSync();
+
+      expect(redactionBoxes(container)).toHaveLength(0);
+    });
   });
 
   describe("selection toolbar", () => {

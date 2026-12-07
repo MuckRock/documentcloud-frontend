@@ -50,12 +50,12 @@ export default async function load({
     return error(404, "Document not found");
   }
 
-  let mode: ViewerMode =
-    (url.searchParams.get("mode") as ViewerMode) ?? "document";
+  let mode = (url.searchParams.get("mode") ?? "document") as ViewerMode;
   const asset_url = await documents.assetUrl(doc.data, fetch);
 
+  // Unknown modes include the retired "redacting", so old links open the document.
   if (!documents.MODES.has(mode)) {
-    mode = documents.MODES[0];
+    mode = "document";
   }
 
   // If in search mode, get the query from the URL and

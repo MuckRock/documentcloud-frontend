@@ -1,8 +1,10 @@
 <script module lang="ts">
   import { defineMeta } from "@storybook/addon-svelte-csf";
-  import RedactionLayer, { redactions } from "../RedactionLayer.svelte";
+  import RedactionLayer, { pending } from "../RedactionLayer.svelte";
+  import ViewerContext from "../ViewerContext.svelte";
   import Flex from "../../common/Flex.svelte";
 
+  import { document } from "@/test/fixtures/documents";
   import redacted from "@/test/fixtures/documents/redactions.json";
 
   const { Story } = defineMeta({
@@ -12,25 +14,25 @@
     render: template,
   });
 
-  const id = "1";
+  const id = String(document.id);
 
-  // Seed the shared redactions store so the layers have something to display.
-  redactions.set(redacted);
+  // Seed saved redactions so the layers have something to display.
+  pending.set({ [id]: redacted });
 </script>
 
 {#snippet template(args)}
-  <Flex class="pages" direction="column" gap={1}>
-    {#each redacted as page}
-      <div class="page">
-        <RedactionLayer {...args} page_number={page.page_number} {id} />
-      </div>
-    {/each}
-  </Flex>
+  <ViewerContext {document} notes={[]} loadPdf={false}>
+    <Flex class="pages" direction="column" gap={1}>
+      {#each redacted as page}
+        <div class="page">
+          <RedactionLayer {...args} page_number={page.page_number} {id} />
+        </div>
+      {/each}
+    </Flex>
+  </ViewerContext>
 {/snippet}
 
 <Story name="display redactions" />
-
-<Story name="active redactions" args={{ active: true }} />
 
 <style>
   .page {
