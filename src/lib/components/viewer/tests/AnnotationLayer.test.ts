@@ -1,17 +1,13 @@
 /**
- * Behavioral tests for AnnotationLayer, the viewer's main note writer, rendered
- * through the real ViewerContext provider via renderInViewer.
- *
- * Covers rendering existing notes, entering "writing" mode, and the
- * draw-a-box / escape-to-close interaction — the note-drawing state that the
- * stores -> ViewerState migration must preserve.
- *
- * jsdom has no PointerEvent, so pointer interactions are dispatched as
- * MouseEvents (offsetX/clientWidth are 0 in jsdom, which is fine here).
+ * Behavioral tests for AnnotationLayer, rendered through the real
+ * ViewerContext provider via renderInViewer.
  */
-import { describe, it, expect, vi } from "vitest";
-import { fireEvent } from "@testing-library/svelte";
+import { beforeEach, describe, it, expect, vi } from "vitest";
+import { fireEvent, screen } from "@testing-library/svelte";
+import { flushSync } from "svelte";
 import { readable } from "svelte/store";
+
+import type { ViewerState } from "$lib/state/viewer.svelte";
 
 vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => ({
   GlobalWorkerOptions: { workerSrc: "mock-worker" },
@@ -36,19 +32,44 @@ vi.mock("$app/navigation", () => ({
   afterNavigate: vi.fn(),
 }));
 
+// Pass the real provider through, keeping a handle on the state it creates.
+const provided = vi.hoisted(() => ({ viewer: null as ViewerState | null }));
+vi.mock("$lib/state/viewer.svelte", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("$lib/state/viewer.svelte")>();
+  return {
+    ...actual,
+    setViewerState: (viewer: ViewerState) => {
+      provided.viewer = viewer;
+      return actual.setViewerState(viewer);
+    },
+  };
+});
+
 import AnnotationLayer from "../AnnotationLayer.svelte";
 import { renderInViewer } from "./renderInViewer";
 import { document as base } from "@/test/fixtures/documents";
 import { notePage } from "@/test/fixtures/notes";
+
 const notes = notePage.results; // 15 real, positioned notes across several pages
-const page0Notes = notes.filter((n) => n.page_number === 0);
+const page0Notes = notes
+  .filter((n) => n.page_number === 0)
+  .map((n) => ({ ...n, edit_access: true }));
+
+function renderLayer(note: (typeof page0Notes)[number] | null = null) {
+  return renderInViewer(AnnotationLayer, {
+    props: { page_number: 0 },
+    context: { document: base, notes: page0Notes, note, mode: "document" },
+  });
+}
+
+const titleField = () => screen.queryByRole("textbox", { name: /Title/ });
 
 describe("AnnotationLayer", () => {
+  beforeEach(() => goto.mockClear());
+
   it("renders positioned notes for its page as highlights", () => {
-    const { container } = renderInViewer(AnnotationLayer, {
-      props: { page_number: 0 },
-      context: { document: base, notes, mode: "document" },
-    });
+    const { container } = renderLayer();
 
     // only the notes on page 0 belong to this layer
     const highlights = container.querySelectorAll(".note-highlight");
@@ -56,30 +77,52 @@ describe("AnnotationLayer", () => {
     expect(highlights[0]!.textContent).toContain(page0Notes[0]!.title);
   });
 
-  it("enters writing mode when the viewer mode is annotating", () => {
-    const { container } = renderInViewer(AnnotationLayer, {
-      props: { page_number: 0 },
-      context: { document: base, notes: [], mode: "annotating" },
-    });
+  it("does not capture pointer events, so the page stays selectable", () => {
+    const { container } = renderLayer();
 
-    expect(container.querySelector(".notes.writing")).not.toBeNull();
+    expect(container.querySelector(".notes")).not.toHaveAttribute("role");
   });
 
-  it("draws a box on pointer-down and clears it on Escape", async () => {
-    const { container } = renderInViewer(AnnotationLayer, {
-      props: { page_number: 0 },
-      context: { document: base, notes: [], mode: "annotating" },
-    });
+  it("shows an open note read-only until the user chooses Edit", async () => {
+    renderLayer(page0Notes[0]);
+    expect(titleField()).not.toBeInTheDocument();
 
-    const surface = container.querySelector(".notes") as HTMLElement;
+    await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
 
-    // start drawing a note box
-    await fireEvent(surface, new MouseEvent("pointerdown", { bubbles: true }));
+    expect(titleField()).toHaveValue(page0Notes[0]!.title);
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it("leaves the editing state when another note is opened", async () => {
+    const { container } = renderLayer(page0Notes[0]);
+    await fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+
+    const tabs = container.querySelectorAll("a.note-tab");
+    await fireEvent.click(tabs[1]!);
+
+    expect(provided.viewer!.currentNote?.id).toBe(page0Notes[1]!.id);
+    expect(titleField()).not.toBeInTheDocument();
+  });
+
+  it("shows the form for a new note started by a selection, and Escape discards it", async () => {
+    const { container } = renderLayer();
+
+    provided.viewer!.newNote = {
+      x1: 0.1,
+      x2: 0.5,
+      y1: 0.1,
+      y2: 0.2,
+      page_number: 0,
+      title: "",
+      content: "",
+      access: "private",
+    };
+    flushSync();
     expect(container.querySelector(".box")).not.toBeNull();
+    expect(titleField()).toHaveValue("");
 
-    // Escape cancels the in-progress note and navigates back
     await fireEvent.keyDown(window, { key: "Escape" });
-    expect(container.querySelector(".box")).toBeNull();
-    expect(goto).toHaveBeenCalled();
+
+    expect(provided.viewer!.newNote).toBeNull();
   });
 });

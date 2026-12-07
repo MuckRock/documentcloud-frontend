@@ -210,18 +210,15 @@ describe("Zoom", () => {
   });
 
   describe("switching modes", () => {
-    it.each(["annotating"])(
-      "keeps the zoom when entering %s mode",
-      async (mode) => {
-        const user = userEvent.setup();
-        const view = renderZoom("document");
-        await user.click(zoomIn());
+    it.each(["edit"])("keeps the zoom when entering %s mode", async (mode) => {
+      const user = userEvent.setup();
+      const view = renderZoom("document");
+      await user.click(zoomIn());
 
-        switchMode(view, mode);
+      switchMode(view, mode);
 
-        expect(screen.getByRole("combobox")).toHaveValue("1.25");
-      },
-    );
+      expect(screen.getByRole("combobox")).toHaveValue("1.25");
+    });
 
     it("resets to the grid default when the zoom scale changes", async () => {
       const user = userEvent.setup();

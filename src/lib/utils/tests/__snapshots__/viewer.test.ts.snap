@@ -84,36 +84,3 @@ exports[`zoom > getZoomLevels 3`] = `
 `;
 
 exports[`zoom > getZoomLevels 4`] = `[]`;
-
-exports[`zoom > getZoomLevels 5`] = `
-[
-  [
-    "auto",
-    "zoom.auto",
-  ],
-  [
-    0.5,
-    "50%",
-  ],
-  [
-    0.75,
-    "75%",
-  ],
-  [
-    1,
-    "100%",
-  ],
-  [
-    1.25,
-    "125%",
-  ],
-  [
-    1.5,
-    "150%",
-  ],
-  [
-    2,
-    "200%",
-  ],
-]
-`;

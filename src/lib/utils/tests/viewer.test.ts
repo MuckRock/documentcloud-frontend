@@ -101,13 +101,12 @@ describe("zoom", () => {
     expect(getDefaultZoom("text")).toEqual(1);
     expect(getDefaultZoom("grid")).toEqual("small");
     expect(getDefaultZoom("notes")).toEqual(1);
-    expect(getDefaultZoom("annotating")).toEqual("auto");
     expect(getDefaultZoom("edit")).toEqual("auto");
     expect(getDefaultZoom("bulk")).toEqual("small");
   });
 
   test("getZoomLevels offers auto plus percentages in page modes", () => {
-    (["document", "annotating", "edit"] as ViewerMode[]).forEach((mode) => {
+    (["document", "edit"] as ViewerMode[]).forEach((mode) => {
       const values = getZoomLevels(mode).map(([value]) => value);
       expect(values).toEqual(["auto", 0.5, 0.75, 1, 1.25, 1.5, 2]);
     });
@@ -127,7 +126,6 @@ describe("zoom", () => {
     expect(getZoomLevels("text")).toMatchSnapshot();
     expect(getZoomLevels("grid")).toMatchSnapshot();
     expect(getZoomLevels("notes")).toMatchSnapshot();
-    expect(getZoomLevels("annotating")).toMatchSnapshot();
   });
 
   test("getInitialZoom", () => {
@@ -148,12 +146,7 @@ describe("zoom", () => {
 
   test("getInitialZoom allows any valid zoom value", () => {
     // Modes that support numeric zoom (scale-based)
-    const numericZoomModes: ViewerMode[] = [
-      "document",
-      "text",
-      "annotating",
-      "edit",
-    ];
+    const numericZoomModes: ViewerMode[] = ["document", "text", "edit"];
 
     // Test arbitrary numeric zoom values
     const arbitraryZoomValues = [0.37, 0.85, 1.13, 2.5, 3.0];
@@ -209,7 +202,7 @@ describe("getZoomInOut", () => {
   // that stepping away from "auto" lands on a neighbouring percentage rather
   // than on a fixed index.
   describe("page modes", () => {
-    const modes: ViewerMode[] = ["document", "annotating", "text", "edit"];
+    const modes: ViewerMode[] = ["document", "text", "edit"];
 
     it("steps to the neighbouring levels of the current scale", () => {
       modes.forEach((mode) => {

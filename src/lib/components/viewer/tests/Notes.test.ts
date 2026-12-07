@@ -6,7 +6,7 @@
 import type { Document } from "$lib/api/types";
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { readable } from "svelte/store";
 
 vi.mock("pdfjs-dist/legacy/build/pdf.mjs", () => ({
@@ -23,7 +23,24 @@ vi.mock("$app/stores", () => ({
     url: new URL("https://www.documentcloud.org/documents/2622-doc/"),
   }),
 }));
-vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn() }));
+const { goto } = vi.hoisted(() => ({ goto: vi.fn() }));
+vi.mock("$app/navigation", () => ({ afterNavigate: vi.fn(), goto }));
+
+// Pass the real provider through, keeping a handle on the state it creates.
+const provided = vi.hoisted(() => ({
+  viewer: null as import("$lib/state/viewer.svelte").ViewerState | null,
+}));
+vi.mock("$lib/state/viewer.svelte", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("$lib/state/viewer.svelte")>();
+  return {
+    ...actual,
+    setViewerState: (viewer: typeof provided.viewer & {}) => {
+      provided.viewer = viewer;
+      return actual.setViewerState(viewer);
+    },
+  };
+});
 
 import Notes from "../Notes.svelte";
 import { renderInViewer } from "./renderInViewer";
@@ -45,10 +62,9 @@ describe("Notes", () => {
       context: { document: doc({ edit_access: true }), notes: [] },
     });
 
-    // the empty state offers a call-to-action link into annotating mode
-    const cta = screen.getByRole("link");
-    expect(cta).toBeInTheDocument();
-    expect(cta.getAttribute("href")).toContain("annotating");
+    // the empty state links back to the document, where notes are drawn
+    const cta = screen.getByRole("link", { name: "Annotate this Document" });
+    expect(cta.getAttribute("href")).toContain("mode=document");
   });
 
   it("shows no annotate CTA for viewers without edit access", () => {
@@ -76,5 +92,24 @@ describe("Notes", () => {
     // the list starts at the first note
     expect(screen.getByText(notes[0]!.title!)).toBeInTheDocument();
     expect(screen.queryByText(notes.at(-1)!.title!)).not.toBeInTheDocument();
+  });
+
+  it("opens a note for editing on its page from the list", async () => {
+    const editable = notes.map((n) => ({ ...n, edit_access: true }));
+    renderInViewer(Notes, {
+      context: {
+        document: doc({ edit_access: true }),
+        notes: editable,
+        mode: "notes",
+      },
+    });
+
+    const [edit] = await screen.findAllByRole("button", { name: "Edit" });
+    await fireEvent.click(edit!);
+
+    expect(provided.viewer!.editingNoteId).toBe(editable[0]!.id);
+    expect(goto).toHaveBeenCalledWith(
+      expect.stringMatching(/mode=document#document\/p\d+\/a\d+$/),
+    );
   });
 });

@@ -64,6 +64,14 @@ export class ViewerState {
   // notes
   currentNote: Nullable<Note> = $state(null);
   newNote: Nullable<Partial<Note> & BBox> = $state(null);
+  editingNoteId: Nullable<Note["id"]> = $state(null);
+
+  /** Put a saved note in place of `replaces` until the document's notes are refetched. */
+  replaceNote = (note: Maybe<Note>, replaces?: Nullable<Note>) => {
+    const notes = this.notes.filter((n) => n.id !== replaces?.id);
+    if (note) notes.push(note);
+    this.notes = notes;
+  };
 
   // Unsaved redactions, one batch per user action so undo removes every
   // line of a redacted text selection together.

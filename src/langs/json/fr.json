@@ -482,8 +482,6 @@
     "cancel": "Annuler"
   },
   "annotate": {
-    "title": "Noter le document",
-    "instructions": "S\u00e9lectionnez un morceau de la page ou cliquez entre les pages pour cr\u00e9er une note.",
     "fields": {
       "title": "Titre",
       "content": "Contenu"
@@ -501,7 +499,6 @@
     "confirmTitle": "Enregistrer les r\u00e9dactions",
     "really": "\u00cates-vous s\u00fbr de vouloir effacer le document actuel ? Si vous continuez, le lecteur de documents sera inacc\u00e8sible temporairement tandis que le document se r\u00e9proc\u00e8de avec les effacements en place. Cette modification est irr\u00e9versible.",
     "title": "Document r\u00e9dig\u00e9",
-    "instructions": "Cliquez et arr\u00eatez le sur la ligne pour dessiner une rectangulaire noire au-dessus de chaque partie du document que vous souhaitez r\u00e9diger. Le texte associ\u00e9 sera supprim\u00e9 lorsque vous enregistrez vos r\u00e9dactions.",
     "undo": "Annuler",
     "cancel": "\u00c9liminer",
     "cancelWarning": "Vous perdrez les r\u00e9dactions non enregistr\u00e9es. Voulez-vous annuler?",

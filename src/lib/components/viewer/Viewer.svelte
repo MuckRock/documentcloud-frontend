@@ -21,7 +21,6 @@ Must be a child of a ViewerContext
   import Search from "./Search.svelte";
 
   // toolbars
-  import AnnotationToolbar from "../toolbars/AnnotationToolbar.svelte";
   import LoadingToolbar from "../toolbars/LoadingToolbar.svelte";
   import PaginationToolbar from "../toolbars/PaginationToolbar.svelte";
   import ReadingToolbar from "../toolbars/ReadingToolbar.svelte";
@@ -37,9 +36,7 @@ Must be a child of a ViewerContext
 
   let embed = $derived(viewer.embed);
   let mode = $derived(viewer.mode);
-  let showPDF = $derived(
-    ["document", "annotating", "edit"].includes(viewer.mode),
-  );
+  let showPDF = $derived(["document", "edit"].includes(viewer.mode));
   let showEdit = $derived(["edit", "bulk"].includes(viewer.mode));
   let showGrid = $derived(["grid", "bulk"].includes(viewer.mode));
   let loading = $derived(
@@ -72,8 +69,6 @@ Must be a child of a ViewerContext
         {/if}
         {#if showLoading && loading && loading < 1}
           <LoadingToolbar progress={loading} />
-        {:else if !embed && mode === "annotating"}
-          <AnnotationToolbar />
         {:else if !embed && showEdit}
           <EditToolbar />
         {:else}

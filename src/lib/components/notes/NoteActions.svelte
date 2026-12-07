@@ -6,13 +6,13 @@
 
   import Button from "../common/Button.svelte";
   import { getLevel } from "$lib/utils/access";
-  import { getViewerHref } from "$lib/utils/viewer";
 
   interface Props {
     doc: Document;
     note: Note;
     canEdit?: boolean;
     canShare?: boolean;
+    onEdit?: () => void;
     onShare: () => void;
   }
 
@@ -21,12 +21,9 @@
     note,
     canEdit = false,
     canShare = true,
+    onEdit,
     onShare,
   }: Props = $props();
-
-  let edit_link = $derived(
-    getViewerHref({ document: doc, note, mode: "annotating" }),
-  );
 
   let level = $derived(getLevel(note.access, "note")!);
   const Icon = $derived(level.icon);
@@ -38,7 +35,7 @@
     {$_(level.title)}
   </span>
   {#if canEdit}
-    <Button ghost minW={false} mode="primary" size="small" href={edit_link}>
+    <Button ghost minW={false} mode="primary" size="small" onclick={onEdit}>
       <Pencil16 />
       {$_("dialog.edit")}
     </Button>

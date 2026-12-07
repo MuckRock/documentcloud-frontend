@@ -53,7 +53,7 @@ export default async function load({
   let mode = (url.searchParams.get("mode") ?? "document") as ViewerMode;
   const asset_url = await documents.assetUrl(doc.data, fetch);
 
-  // Unknown modes include the retired "redacting", so old links open the document.
+  // Unknown modes include the retired "annotating" and "redacting", so old links open the document.
   if (!documents.MODES.has(mode)) {
     mode = "document";
   }

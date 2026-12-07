@@ -75,10 +75,9 @@
 <Story name="Thumbnails" args={{ ...args, mode: "grid" }} />
 <Story name="Notes" args={{ ...args, mode: "notes" }} />
 <Story
-  name="Annotating"
+  name="Editable notes"
   args={{
     ...args,
-    mode: "annotating",
     document: { ...document, edit_access: true },
     notes: editableNotes,
   }}

@@ -35,20 +35,6 @@
   </ViewerContext>
 </Story>
 
-<Story name="Writing" asChild>
-  <ViewerContext {document} {notes} mode="annotating">
-    <Flex class="pages" direction="column" gap={1}>
-      {#each sizes as [width, height], page_number}
-        <Page page_number={page_number + 1}>
-          <div class="page-container">
-            <AnnotationLayer {page_number} />
-          </div>
-        </Page>
-      {/each}
-    </Flex>
-  </ViewerContext>
-</Story>
-
 <style>
   .page-container {
     margin: 0;

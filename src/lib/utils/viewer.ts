@@ -135,9 +135,6 @@ export function getDefaultZoom(mode: ViewerMode): Zoom {
     case "document":
       return "auto";
 
-    case "annotating":
-      return "auto";
-
     case "edit":
       return "auto";
 
@@ -165,7 +162,6 @@ const ZOOM_LEVELS: [number, string][] = ZOOM_STEPS.map((value) => [
 export function getZoomLevels(mode: ViewerMode, zoom?: Zoom): ZoomLevels {
   switch (mode) {
     case "document":
-    case "annotating":
     case "edit":
       const levels = [...ZOOM_LEVELS];
       if (typeof zoom === "number" && !ZOOM_STEPS.includes(zoom)) {
@@ -197,7 +193,7 @@ export function getInitialZoom(url: Maybe<URL>, mode: ViewerMode): Maybe<Zoom> {
 
   if (!zoom) return undefined;
 
-  const numeric = new Set(["document", "text", "annotating", "edit"]);
+  const numeric = new Set(["document", "text", "edit"]);
 
   if (numeric.has(mode) && zoom.match(/\d+/)) {
     return +zoom;

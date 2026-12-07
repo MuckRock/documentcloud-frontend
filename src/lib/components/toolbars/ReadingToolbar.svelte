@@ -9,7 +9,6 @@ Must be a child of a ViewerContext
 
   import { _ } from "svelte-i18n";
   import {
-    Comment16,
     Pencil16,
     File16,
     Typography16,
@@ -57,7 +56,6 @@ Must be a child of a ViewerContext
   ]);
 
   const writeModes: Map<WriteMode, string> = new Map([
-    ["annotating", $_("mode.annotating")],
     ["edit", $_("mode.editing")],
   ]);
 
@@ -66,7 +64,6 @@ Must be a child of a ViewerContext
     text: Typography16,
     grid: Apps16,
     notes: Note16,
-    annotating: Comment16,
     edit: Pencil16,
     search: Search16,
   };

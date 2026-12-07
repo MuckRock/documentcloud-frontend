@@ -1,9 +1,6 @@
 <!-- @component
-A box to draw notes in, similar to RedactionLayer.
-This adds a layer to PDFPage and handles interactions.
-
-This layer needs to coordinate between note coordinates 
-and instances of the EditNote form.
+Renders a page's notes, the open note's card, and the form for a new note.
+New note boxes come from the selection tools via `viewer.newNote`.
 
 Only one note can be added/edited at a time.
 
@@ -15,7 +12,6 @@ Must be a child of a ViewerContext
   import { invalidate, goto } from "$app/navigation";
 
   import { fly } from "svelte/transition";
-  import { _ } from "svelte-i18n";
 
   import Note from "../notes/Note.svelte";
   import EditNote from "../forms/EditNote.svelte";
@@ -35,90 +31,26 @@ Must be a child of a ViewerContext
 
   const viewer = getViewerState();
 
-  let drawStart: Nullable<[x: number, y: number]> = null;
-  let drawing = $state(false);
-
   let document = $derived(viewer.document!);
   let notes = $derived(
     getNotes(viewer.notes)[page_number]?.filter((note) => !isPageLevel(note)) ??
       [],
   );
-  let writing = $derived(viewer.mode === "annotating");
-  let activeNote = $derived(
-    Boolean(viewer.currentNote) || (Boolean(viewer.newNote) && !drawing),
+  // Page-level notes show above the page, not in a card.
+  let openNote = $derived(
+    viewer.currentNote &&
+      !viewer.newNote &&
+      !isPageLevel(viewer.currentNote) &&
+      viewer.currentNote.page_number === page_number
+      ? viewer.currentNote
+      : null,
+  );
+  let editing = $derived(
+    openNote !== null && viewer.editingNoteId === openNote.id,
   );
 
   function getNoteId(note: NoteType) {
     return noteHashUrl(note).split("#")[1];
-  }
-
-  function getLayerPosition(e: PointerEvent): [x: number, y: number] {
-    // pointer position in window
-    const { offsetX, offsetY } = e;
-    // page dimensions
-    const { clientWidth, clientHeight } = e.target as HTMLDivElement;
-    // box points
-    return [offsetX / clientWidth, offsetY / clientHeight];
-  }
-
-  function startDrawingBox(e: PointerEvent) {
-    if (e.target !== e.currentTarget) return;
-    closeNote();
-
-    drawing = true;
-    viewer.currentNote = null;
-    viewer.newNote = null;
-    const [x, y] = getLayerPosition(e);
-    drawStart = [x, y];
-    // when starting, the note is a 0px shape
-    viewer.newNote = {
-      x1: x,
-      x2: x,
-      y1: y,
-      y2: y,
-      page_number,
-    };
-  }
-
-  function continueDrawingBox(e: PointerEvent) {
-    if (e.target !== e.currentTarget) return;
-    if (!drawing || !drawStart || !viewer.newNote) return;
-
-    const [x, y] = getLayerPosition(e);
-    const [startX, startY] = drawStart;
-
-    const movingRight = x > startX;
-    const movingDown = y > startY;
-
-    const x1 = movingRight ? startX : x;
-    const x2 = movingRight ? x : startX;
-    const y1 = movingDown ? startY : y;
-    const y2 = movingDown ? y : startY;
-
-    viewer.newNote = {
-      x1,
-      x2,
-      y1,
-      y2,
-      page_number,
-    };
-  }
-
-  function finishDrawingBox(e: PointerEvent) {
-    if (e.target !== e.currentTarget) return;
-    if (!drawing || !viewer.newNote) return;
-
-    viewer.newNote = {
-      ...viewer.newNote,
-      // now initialize some note values
-      page_number,
-      title: "",
-      content: "",
-      access: "private",
-    };
-
-    drawStart = null;
-    drawing = false;
   }
 
   function positionNote(note: BBox, offset: number) {
@@ -130,20 +62,21 @@ Must be a child of a ViewerContext
     }
   }
 
-  function openNote(e: MouseEvent, note: NoteType) {
+  function selectNote(e: MouseEvent, note: NoteType) {
     const target = e.target as HTMLAnchorElement;
     const href =
       target?.href ||
       getViewerHref({ document, note, mode: viewer.mode, embed: viewer.embed });
     viewer.currentNote = note;
     viewer.newNote = null;
+    viewer.editingNoteId = null;
     goto(href);
   }
 
   function closeNote() {
-    drawing = false;
     viewer.newNote = null;
     viewer.currentNote = null;
+    viewer.editingNoteId = null;
     const href = getViewerHref({
       document,
       mode: viewer.mode,
@@ -152,43 +85,24 @@ Must be a child of a ViewerContext
     goto(href);
   }
 
-  function onkeypress(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      closeNote();
-    }
+  function onkeydown(e: KeyboardEvent) {
+    if (e.key !== "Escape") return;
+    if (viewer.newNote?.page_number === page_number || openNote) closeNote();
   }
 
   function onEditNoteSuccess(
     note: Maybe<Nullable<NoteType>>,
     oldNote: Maybe<Nullable<NoteType>>,
   ) {
-    const editedNote = note;
-    // Make an optimistic update to `viewer.notes`,
-    // which should be overwritten by invalidation.
-    // Start by removing the old note from the notes array.
-    const newNotes = viewer.notes.filter((note) => note.id !== oldNote?.id);
-    // When a note is added or edited, add or replace it in the array.
-    // When it's deleted, `editedNote` will be undefined so we'll skip this.
-    if (editedNote) newNotes.push(editedNote);
-    viewer.notes = newNotes;
-    // Finally, invalidate the document. After it and its notes are refetched,
-    // viewer.notes will be updated with fresh data from the API.
+    viewer.replaceNote(note ?? undefined, oldNote);
+    // The refetched notes replace the optimistic update.
     invalidate(`document:${document.id}`);
   }
 </script>
 
-<svelte:window onkeydown={onkeypress} />
+<svelte:window {onkeydown} />
 
-<div
-  class="notes"
-  class:writing
-  class:drawing
-  class:activeNote
-  role="application"
-  onpointerdown={startDrawingBox}
-  onpointermove={continueDrawingBox}
-  onpointerup={finishDrawingBox}
->
+<div class="notes">
   {#each notes as note (note.id)}
     <a
       id={getNoteId(note)}
@@ -201,7 +115,7 @@ Must be a child of a ViewerContext
       })}
       title={note.title}
       style:top="calc({note.y1} * 100%)"
-      onclick={(e) => openNote(e, note)}
+      onclick={(e) => selectNote(e, note)}
     >
       <Tooltip caption={note.title}><NoteTab access={note.access} /></Tooltip>
     </a>
@@ -219,30 +133,30 @@ Must be a child of a ViewerContext
       style:left="{note.x1 * 100}%"
       style:width="{width(note) * 100}%"
       style:height="{height(note) * 100}%"
-      onclick={(e) => openNote(e, note)}
+      onclick={(e) => selectNote(e, note)}
     >
       {note.title}
     </a>
   {/each}
 
-  {#if viewer.currentNote && !Boolean(viewer.newNote) && viewer.currentNote.page_number === page_number}
+  {#if openNote}
     <div
       class="note card pin-x"
-      style={positionNote(viewer.currentNote, 1.5)}
+      style={positionNote(openNote, 1.5)}
       transition:fly={{ duration: 250, y: "-1.1rem" }}
     >
-      {#if writing}
+      {#if editing}
         <EditNote
-          note={viewer.currentNote}
+          note={openNote}
           {document}
           {page_number}
           onclose={closeNote}
-          onsuccess={(note) => onEditNoteSuccess(note, viewer.currentNote)}
+          onsuccess={(note) => onEditNoteSuccess(note, openNote)}
         />
       {:else}
-        {#key viewer.currentNote.id}
+        {#key openNote.id}
           <Note
-            note={viewer.currentNote}
+            note={openNote}
             showExcerpt={false}
             {scale}
             onclose={closeNote}
@@ -261,20 +175,18 @@ Must be a child of a ViewerContext
       style:height="{height(viewer.newNote) * 100}%"
     ></div>
 
-    {#if !drawing}
-      <div
-        class="note card pin-x"
-        style={positionNote(viewer.newNote, 1.5)}
-        transition:fly={{ duration: 250, y: "-1.1rem" }}
-      >
-        <EditNote
-          {document}
-          note={viewer.newNote}
-          onclose={closeNote}
-          onsuccess={(note) => onEditNoteSuccess(note, undefined)}
-        />
-      </div>
-    {/if}
+    <div
+      class="note card pin-x"
+      style={positionNote(viewer.newNote, 1.5)}
+      transition:fly={{ duration: 250, y: "-1.1rem" }}
+    >
+      <EditNote
+        {document}
+        note={viewer.newNote}
+        onclose={closeNote}
+        onsuccess={(note) => onEditNoteSuccess(note, undefined)}
+      />
+    </div>
   {/if}
 </div>
 
@@ -287,17 +199,8 @@ Must be a child of a ViewerContext
     pointer-events: none;
   }
 
-  .notes.writing {
-    cursor: crosshair;
-    pointer-events: all;
-  }
-
   .notes :global(*) {
     pointer-events: all;
-  }
-
-  .notes.drawing :global(*) {
-    pointer-events: none;
   }
 
   .note-tab {
@@ -332,12 +235,6 @@ Must be a child of a ViewerContext
     pointer-events: stroke;
     padding: 0.5rem;
     border-radius: 0.125rem;
-
-    /* if we make boxes editable
-    cursor: grab;
-    resize: both;
-    overflow: hidden;
-    */
   }
 
   .box.public {

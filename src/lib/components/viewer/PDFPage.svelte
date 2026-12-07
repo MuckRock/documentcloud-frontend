@@ -14,6 +14,7 @@ Selectable text can be rendered in one of two ways:
   import type { PDFPageProxy } from "pdfjs-dist/types/web/interfaces";
 
   import { page as pageState } from "$app/state";
+  import { invalidate } from "$app/navigation";
 
   import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
   import { onDestroy } from "svelte";
@@ -23,6 +24,7 @@ Selectable text can be rendered in one of two ways:
   // page parts
   import AnnotationLayer from "./AnnotationLayer.svelte";
   import Note from "../notes/Note.svelte";
+  import EditNote from "../forms/EditNote.svelte";
   import Page from "./Page.svelte";
   import RedactionLayer, { pending } from "./RedactionLayer.svelte";
   import SelectionToolbar from "$lib/components/toolbars/SelectionToolbar.svelte";
@@ -330,8 +332,22 @@ Selectable text can be rendered in one of two ways:
   {#snippet children({ visible })}
     {#if page_level_notes.length && viewing}
       <div class="page-notes pin-x">
-        {#each page_level_notes as note}
-          <Note {note} />
+        {#each page_level_notes as note (note.id)}
+          {#if viewer.editingNoteId === note.id}
+            <div class="page-note-form">
+              <EditNote
+                {document}
+                {note}
+                onclose={() => (viewer.editingNoteId = null)}
+                onsuccess={(saved) => {
+                  viewer.replaceNote(saved, note);
+                  invalidate(`document:${document.id}`);
+                }}
+              />
+            </div>
+          {:else}
+            <Note {note} />
+          {/if}
         {/each}
       </div>
     {/if}
@@ -426,6 +442,13 @@ Selectable text can be rendered in one of two ways:
     gap: 1rem;
     width: 100%;
     margin-bottom: 1rem;
+  }
+
+  .page-note-form {
+    padding: 1rem;
+    background: var(--white);
+    border: 1px solid var(--gray-2);
+    box-shadow: var(--shadow-2);
   }
 
   .selectable-text {

@@ -557,8 +557,6 @@
     "success": "Metadata Saved"
   },
   "annotate": {
-    "title": "Annotate Document",
-    "instructions": "Highlight a portion of the page, or click between pages to create a note.",
     "fields": {
       "title": "Title",
       "content": "Content"
@@ -578,7 +576,6 @@
     "confirm": "Save",
     "confirmTitle": "Save Redactions",
     "really": "Are you sure you wish to redact the current document? If you continue, the document viewer will be inaccessible temporarily while the document reprocesses with the redactions in place. This change is irreversible.",
-    "instructions": "Select text, or draw a box with the area tool, then choose Redact. Associated text will be removed when you apply your redactions.",
     "undo": "Undo",
     "cancel": "Discard",
     "cancelWarning": "You will lose unsaved redactions. Are you sure you want to discard?",

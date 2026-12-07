@@ -19,6 +19,8 @@
 <script lang="ts">
   import type { Document, Note } from "$lib/api/types";
 
+  import { goto } from "$app/navigation";
+
   import { _ } from "svelte-i18n";
   import { XCircle16 } from "svelte-octicons";
 
@@ -35,6 +37,7 @@
 
   import { width, height, isPageLevel } from "$lib/api/notes";
   import { getViewerState } from "$lib/state/viewer.svelte";
+  import { getViewerHref } from "$lib/utils/viewer";
 
   const viewer = getViewerState();
 
@@ -65,6 +68,14 @@
   let canClose = $derived(
     !viewer.embed && !page_level && viewer.mode === "document",
   );
+
+  function edit() {
+    viewer.editingNoteId = note.id;
+    // Notes are edited where they sit on the page.
+    if (viewer.mode !== "document") {
+      goto(getViewerHref({ document: doc, note, embed: viewer.embed }));
+    }
+  }
 </script>
 
 <div
@@ -96,6 +107,7 @@
         {note}
         {canEdit}
         {canShare}
+        onEdit={edit}
         onShare={() => (shareNoteOpen = true)}
       />
       <NoteMetadata {note} />

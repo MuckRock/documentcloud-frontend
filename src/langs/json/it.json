@@ -482,8 +482,6 @@
     "cancel": "Cancella"
   },
   "annotate": {
-    "title": "Annotato Documento",
-    "instructions": "Sottolinea una parte della pagina, o clicca tra le pagine per creare un appunto.",
     "fields": {
       "title": "Titolo",
       "content": "Contenuto"
@@ -501,7 +499,6 @@
     "confirmTitle": "Cancellazioni",
     "really": "Siete sicuri di voler cancellare il documento attuale? Se continuare, lo visualizzatore del documento sar\u00e0 inaccessibile temporaneamente mentre il documento riprocessa con le cancellazioni in atto. Questo cambio \u00e8 irreversibile.",
     "title": "Redassere il documento",
-    "instructions": "Clicca e trascina per disegnare un rettangolo nero sopra ogni porzione del documento che desideri censurare. Il testo associato verr\u00e0 rimosso quando salvi le tue selezioni di censura.",
     "undo": "Cambia",
     "cancel": "Scartare",
     "cancelWarning": "Vuoi cancellare senza salvare le modifiche apportate. S\u00ec, sei sicuro di voler annullare?",

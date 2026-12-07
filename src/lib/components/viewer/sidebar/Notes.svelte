@@ -18,9 +18,7 @@
   }
 
   let { document, notes }: Props = $props();
-  let annotate = $derived(
-    new URL("?mode=annotating", canonicalUrl(document)).href,
-  );
+  let annotate = $derived(canonicalUrl(document).href);
 </script>
 
 <SidebarGroup name="notes">

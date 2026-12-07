@@ -13,8 +13,6 @@
   import Action from "$lib/components/common/Action.svelte";
   import { getViewerState } from "$lib/state/viewer.svelte";
   import { getTextRects, type Rect } from "$lib/utils/selection";
-  import { goto } from "$app/navigation";
-  import { getViewerHref } from "$lib/utils/viewer";
 
   interface Props {
     selection: Range;
@@ -28,8 +26,6 @@
 
   let toolbar = $state<HTMLDivElement>();
   let coords = $state<{ x: number; y: number }>();
-
-  let document = $derived(viewer.document!);
 
   $effect(() => {
     if (!toolbar) return;
@@ -62,8 +58,6 @@
   }
 
   function addAnnotation() {
-    goto(getViewerHref({ document, mode: "annotating" }));
-
     const rect = selection.getBoundingClientRect();
     viewer.newNote = {
       ...getBounds(rect),

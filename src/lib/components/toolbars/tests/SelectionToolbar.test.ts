@@ -101,14 +101,12 @@ describe("SelectionToolbar", () => {
     expect(screen.getByRole("button", { name: "Redact" })).toBeVisible();
   });
 
-  it("starts a note covering the selection, in page fractions", async () => {
+  it("starts a note covering the selection, in page fractions, without leaving the document", async () => {
     renderToolbar(select([0, 0], [1, 5]));
 
     await fireEvent.click(screen.getByRole("button", { name: "Annotate" }));
 
-    expect(goto).toHaveBeenCalledWith(
-      expect.stringContaining("mode=annotating"),
-    );
+    expect(goto).not.toHaveBeenCalled();
     expect(provided.viewer!.newNote).toEqual({
       x1: 0.1,
       x2: 0.65,

@@ -482,8 +482,6 @@
     "cancel": "Canel"
   },
   "annotate": {
-    "title": "Anotar documento",
-    "instructions": "Resaltar una secci\u00f3n de la p\u00e1gina o hacer clic entre p\u00e1ginas para crear un comentario.",
     "fields": {
       "title": "T\u00edtulo",
       "content": "Contenido"
@@ -501,7 +499,6 @@
     "confirmTitle": "Guardar Rechazos",
     "really": "Est\u00e1s seguro de que deseas editar el documento actual? Si contin\u00faa, el espectador del documento se tornar\u00e1 inaccesible temporalmente mientras el documento se reprocesa con las ediciones en lugar. Esta modificaci\u00f3n es irreversibles.",
     "title": "Documento redactado",
-    "instructions": "Haz clic y arrastrar para dibujar una rect\u00e1ngulo negro sobre cada parte del documento que desees eliminar. El texto asociado ser\u00e1 eliminado cuando guardes tus correcciones.",
     "undo": "Und\u00f3",
     "cancel": "Deshacer",
     "cancelWarning": "Vous perdrez vos r\u00e9dactions non sauvegard\u00e9es. \u00bfEst\u00e1s seguro de que deseas cancelar?",

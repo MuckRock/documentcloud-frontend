@@ -17,7 +17,7 @@ Must be a child of a ViewerContext
 
   let document = $derived(viewer.document!);
   let notes = $derived(viewer.notes);
-  let annotate = $derived(getViewerHref({ document, mode: "annotating" }));
+  let annotate = $derived(getViewerHref({ document }));
 </script>
 
 <div class="pages" bind:this={viewer.innerContainer}>
