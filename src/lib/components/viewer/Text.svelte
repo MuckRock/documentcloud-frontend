@@ -44,11 +44,7 @@
   style:--zoom={+viewer.zoom || 1}
 >
   {#await viewer.text then text}
-    <Virtualizer
-      data={text?.pages ?? []}
-      getKey={({ page }) => page}
-      {keepMounted}
-    >
+    <Virtualizer data={text?.pages ?? []} getKey={(_, i) => i} {keepMounted}>
       {#snippet children({ page, contents })}
         <Page page_number={page + 1} track>
           <pre>
