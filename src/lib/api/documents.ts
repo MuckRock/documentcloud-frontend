@@ -10,6 +10,7 @@ import type {
   DocumentText,
   DocumentUpload,
   DocumentResults,
+  Modification,
   Pending,
   Redaction,
   SearchOptions,
@@ -43,7 +44,12 @@ export const READING_MODES = new Set<ReadMode>([
   "search",
 ]);
 
-export const WRITING_MODES = new Set<WriteMode>(["annotating", "redacting"]);
+export const WRITING_MODES = new Set<WriteMode>([
+  "annotating",
+  "redacting",
+  "edit",
+  "bulk",
+]);
 
 export const MODES = new Set<ViewerMode>([...READING_MODES, ...WRITING_MODES]);
 
@@ -492,6 +498,31 @@ export async function redact(
 }
 
 /**
+ * Modify a document
+ */
+export async function modify(
+  id: number | string,
+  modifications: Modification[],
+  csrf_token: string,
+  fetch = globalThis.fetch,
+) {
+  const endpoint = new URL(`documents/${id}/modifications/`, BASE_API_URL);
+
+  const resp = await fetch(endpoint, {
+    credentials: "include",
+    method: "POST",
+    headers: {
+      "Content-type": "application/json",
+      [CSRF_HEADER_NAME]: csrf_token,
+      Referer: APP_URL,
+    },
+    body: JSON.stringify(modifications),
+  });
+
+  return getApiResponse<Modification[], ValidationError>(resp);
+}
+
+/**
  * Get pending documents. This returns an empty array for any error.
  */
 export async function pending(fetch = globalThis.fetch): Promise<Pending[]> {
@@ -628,17 +659,26 @@ export function pageUrl(document: Document, page: number): URL {
  * @param {import('./types').Document} document
  * @param {number} page number, 1-indexed
  * @param {import('./types').sizes} size
+ * @param {string} updatedAt
  * @returns {URL}
  */
 export function pageImageUrl(
   document: Document,
   page: number,
   size: Sizes,
+  updatedAt: string = document.updated_at,
 ): URL {
-  return new URL(
+  const url = new URL(
     `documents/${document.id}/pages/${document.slug}-p${page}-${size}.gif`,
     document.asset_url,
   );
+
+  const updated = Date.parse(updatedAt);
+  if (!Number.isNaN(updated)) {
+    url.searchParams.set("t", updated.toString());
+  }
+
+  return url;
 }
 
 /**
@@ -727,23 +767,19 @@ export function userOrgString(document: Document): string {
 }
 
 /**
- * Whether a page should preload a document asset, based on viewer mode
- * @param mode viewer mode
- * @returns {boolean}
- */
-export function shouldPreload(mode: ViewerMode): boolean {
-  return ["document", "notes", "redacting", "annotating"].includes(mode);
-}
-
-/**
  * Whether a viewer mode is paginated
  * @param mode
  * @returns {boolean}
  */
 export function shouldPaginate(mode: ViewerMode): boolean {
-  return ["document", "text", "annotating", "redacting", "search"].includes(
-    mode,
-  );
+  return [
+    "document",
+    "text",
+    "annotating",
+    "redacting",
+    "search",
+    "edit",
+  ].includes(mode);
 }
 
 /**

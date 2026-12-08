@@ -22,8 +22,12 @@ import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createContext } from "svelte";
 
 import { assetUrl } from "$lib/api/documents";
+import { pdfModified } from "$lib/utils/pdfModified";
 import { openSignedRange } from "$lib/utils/pdfRange";
-import { pageSizes } from "$lib/utils/viewer";
+import { EditHistory } from "$lib/state/edit.svelte";
+import { getPendingLayout } from "$lib/state/pendingLayout";
+import { SvelteSet } from "svelte/reactivity";
+import { pagesFromSpec } from "$lib/utils/pageSize";
 
 if (!pdfjs.GlobalWorkerOptions.workerSrc) {
   pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -49,6 +53,8 @@ export class ViewerState {
     new Promise(() => {}),
   );
   progress: DocumentLoadProgress = $state({ loaded: 0, total: 0 });
+  /** `Last-Modified` of the current PDF */
+  pdfModified: Nullable<string> = $state(null);
   zoom: Zoom = $state(1);
 
   // Reference to the currently mounted virtualizer
@@ -63,6 +69,47 @@ export class ViewerState {
   #opening = false;
   #opened = $state(false);
   #retriesOn403Error = 0;
+
+  // edit history state
+  pageSpec = $derived(this.document?.page_spec);
+  #pendingLayout = $derived(
+    this.document ? getPendingLayout(this.document) : null,
+  );
+  originalPages = $derived.by(() => {
+    if (!this.document?.page_spec) return [];
+    return this.#pendingLayout?.pages ?? pagesFromSpec(this.document.page_spec);
+  });
+  history = new EditHistory(() => this.originalPages);
+
+  imageVersion = $derived(
+    this.#pendingLayout?.imageVersion ?? this.document?.updated_at,
+  );
+  hasPendingLayout = $derived(
+    !!this.pdfModified &&
+      !!this.#pendingLayout?.pdfModified &&
+      this.pdfModified !== this.#pendingLayout.pdfModified,
+  );
+  selectedPages = new SvelteSet<number>();
+
+  selectPage = (id: number, multiple = false) => {
+    const { pages, selectedPages } = this;
+    if (selectedPages.has(id)) {
+      return selectedPages.delete(id);
+    }
+
+    const first = pages.findIndex((p) => selectedPages.has(p.id));
+    if (!multiple || first === -1) {
+      return selectedPages.add(id);
+    }
+
+    const index = pages.findIndex((p) => p.id === id);
+    const last = pages.findLastIndex((p) => selectedPages.has(p.id));
+    const anchor = index < last ? first : last;
+
+    pages
+      .slice(Math.min(anchor, index), Math.max(anchor, index) + 1)
+      .forEach((p) => selectedPages.add(p.id));
+  };
 
   // The scrolling ancestor of the document
   scrollContainer = $state<HTMLElement>();
@@ -81,10 +128,8 @@ export class ViewerState {
   // state and deriveds for zoom calculations
   // regardless of zoom mode, we always calculate auto zoom scale to display in select menu
   width = $state<number>();
-  pageSizes = $derived(
-    this.document?.page_spec ? pageSizes(this.document.page_spec) : [],
-  );
-  maxPageWidth = $derived(Math.max(...this.pageSizes.map(([w]) => w)));
+  pages = $derived(this.history.current!);
+  maxPageWidth = $derived(Math.max(...this.pages.map(({ width }) => width)));
   autoZoomScale = $derived.by(() => {
     if (!this.width) return 1;
     return Math.min(1, this.width / this.maxPageWidth);
@@ -132,19 +177,37 @@ export class ViewerState {
     if (this.#task || this.#opening) return;
 
     const document = this.document;
-    if (!document || document.access === "public") {
-      this.pdf = this.#open({ url });
-      return;
-    }
+    // Only an editor can have a pending layout here
+    const modified = document?.edit_access
+      ? pdfModified(url).then((modified) => (this.pdfModified = modified))
+      : Promise.resolve();
 
-    // Signed private URLs expire before pdf.js has read every page it needs.
+    const pdf =
+      !document || document.access === "public"
+        ? this.#open({ url })
+        : this.#openSigned(url, document);
+    this.pdf = modified.then(() => pdf);
+  }
+
+  /** Signed private URLs expire before pdf.js has read every page it needs. */
+  async #openSigned(url: URL, document: Document) {
     this.#opening = true;
-    this.pdf = openSignedRange(url, () => assetUrl(document)).then((range) => {
-      this.#opening = false;
-      if (!range) return this.#open({ url });
-      range.onError = (error) => this.#fail(error);
-      return this.#open({ range });
-    });
+    const range = await openSignedRange(url, () => assetUrl(document));
+    this.#opening = false;
+    if (!range) return this.#open({ url });
+    range.onError = (error) => this.#fail(error);
+    return this.#open({ range });
+  }
+
+  reloadPDF(url: URL): void {
+    this.#task?.destroy();
+    this.#task = null;
+    this.#opening = false;
+    this.#opened = false;
+    this.#retriesOn403Error = 0;
+    this.progress = { loaded: 0, total: 0 };
+    this.pdfModified = null;
+    this.loadPDF(url);
   }
 
   #open(source: { url: URL } | { range: pdfjs.PDFDataRangeTransport }) {

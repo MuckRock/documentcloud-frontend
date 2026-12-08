@@ -4,6 +4,7 @@ import type {
   DocumentResults,
   DocumentText,
   DocumentUpload,
+  Modification,
   Pending,
   Redaction,
   Sizes,
@@ -637,6 +638,72 @@ describe("document write methods", () => {
   });
 });
 
+describe("document modifications", () => {
+  const modifications: Modification[] = [
+    { page: "1-6,0", modifications: [] },
+    { page: "0", modifications: [{ type: "rotate", angle: "cc" }] },
+  ];
+
+  test("documents.modify posts the modifications with the CSRF token", async ({
+    document,
+  }) => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      async json() {
+        return modifications;
+      },
+    });
+
+    const { data, error } = await documents.modify(
+      document.id,
+      modifications,
+      "token",
+      mockFetch,
+    );
+
+    expect(error).toBeUndefined();
+    expect(data).toStrictEqual(modifications);
+    expect(mockFetch).toHaveBeenCalledWith(
+      new URL(`documents/${document.id}/modifications/`, BASE_API_URL),
+      {
+        body: JSON.stringify(modifications),
+        credentials: "include",
+        headers: {
+          "Content-type": "application/json",
+          Referer: APP_URL,
+          "X-CSRFToken": "token",
+        },
+        method: "POST",
+      },
+    );
+  });
+
+  test("documents.modify returns the API's validation error", async ({
+    document,
+  }) => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      statusText: "Bad Request",
+      async json() {
+        return { page: ["Invalid page range"] };
+      },
+    });
+
+    const { data, error } = await documents.modify(
+      document.id,
+      modifications,
+      "token",
+      mockFetch,
+    );
+
+    expect(data).toBeUndefined();
+    expect(error?.status).toBe(400);
+    expect(error?.errors).toEqual({ page: ["Invalid page range"] });
+  });
+});
+
 describe("document helper methods", () => {
   test("assetUrl", async ({ document }) => {
     const privateDoc = {
@@ -741,18 +808,40 @@ describe("document helper methods", () => {
     );
   });
 
-  test("pageImageUrl", ({ document }) => {
+  test("pageImageUrl versions each size by the document's updated_at", ({
+    document,
+  }) => {
     const page = 1;
-    IMAGE_WIDTHS_ENTRIES.forEach(([size, width]) => {
+    const t = Date.parse(document.updated_at);
+    IMAGE_WIDTHS_ENTRIES.forEach(([size]) => {
       expect(
         documents.pageImageUrl(document, page, size as Sizes),
       ).toStrictEqual(
         new URL(
-          `documents/${document.id}/pages/${document.slug}-p${page}-${size}.gif`,
+          `documents/${document.id}/pages/${document.slug}-p${page}-${size}.gif?t=${t}`,
           document.asset_url,
         ),
       );
     });
+  });
+
+  test("pageImageUrl versions by an earlier updated_at when given one", ({
+    document,
+  }) => {
+    const earlier = "2020-01-01T00:00:00Z";
+    const url = documents.pageImageUrl(document, 1, "thumbnail", earlier);
+    expect(url.searchParams.get("t")).toBe(String(Date.parse(earlier)));
+  });
+
+  test("pageImageUrl leaves the URL unversioned without a valid updated_at", ({
+    document,
+  }) => {
+    const url = documents.pageImageUrl(
+      { ...document, updated_at: "" },
+      1,
+      "thumbnail",
+    );
+    expect(url.search).toBe("");
   });
 
   test("textUrl", ({ document }) => {
@@ -816,22 +905,15 @@ describe("document helper methods", () => {
     );
   });
 
-  test("shouldPreload", () => {
-    const yes: ViewerMode[] = ["annotating", "document", "notes", "redacting"];
-    const no: ViewerMode[] = ["grid", "text"];
-
-    yes.forEach((mode) => {
-      expect(documents.shouldPreload(mode)).toBeTruthy();
-    });
-
-    no.forEach((mode) => {
-      expect(documents.shouldPreload(mode)).toBeFalsy();
-    });
-  });
-
   test("shouldPaginate", () => {
-    const yes: ViewerMode[] = ["annotating", "document", "redacting", "text"];
-    const no: ViewerMode[] = ["grid", "notes"];
+    const yes: ViewerMode[] = [
+      "annotating",
+      "document",
+      "redacting",
+      "text",
+      "edit",
+    ];
+    const no: ViewerMode[] = ["grid", "notes", "bulk"];
 
     yes.forEach((mode) => {
       expect(documents.shouldPaginate(mode)).toBeTruthy();

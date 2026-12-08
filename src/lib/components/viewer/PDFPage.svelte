@@ -32,16 +32,18 @@ Selectable text can be rendered in one of two ways:
   import { isPageLevel } from "$lib/api/notes";
   import { getViewerState } from "$lib/state/viewer.svelte";
   import { getQuery } from "$lib/utils/search";
-  import { getNotes, PT_TO_PX } from "$lib/utils/viewer";
+  import { getNotes } from "$lib/utils/viewer";
   import { selection } from "$lib/utils/selection";
+  import { Page as PageClass } from "$lib/utils/page.svelte";
+  import { PT_TO_PX } from "$lib/utils/pageSize";
+  import { normalizeAngle } from "$lib/utils/normalizeAngle";
 
   const viewer = getViewerState();
 
   interface Props {
     page_number: number; // 1-indexed
+    page: PageClass;
     scale: number;
-    width: number;
-    height: number;
     text?: TextPosition[];
     query?: string;
     // While true, skip the expensive pdfjs canvas re-render and rely on the
@@ -53,9 +55,8 @@ Selectable text can be rendered in one of two ways:
 
   let {
     page_number,
+    page: pageData,
     scale,
-    width = $bindable(),
-    height = $bindable(),
     text = [],
     query = $bindable(getQuery(pageState.url, "q")),
     pinching,
@@ -77,7 +78,26 @@ Selectable text can be rendered in one of two ways:
   // visibility, for loading optimization
   let visible: boolean = $state(false);
 
-  // Width and height props have already been converted from pt to px in `pageSizes`,
+  let {
+    id,
+    width,
+    height,
+    rotation,
+    aspectRatio,
+    orientation,
+    index,
+    oneIndexedPageNumber,
+  } = $derived(pageData);
+
+  // After the PDF has been rewritten on the server but before the document is
+  // done processing, we need to rely on the PDF rather than stored layout data
+  // for page index and rotation.
+  let pageNumber = $derived(
+    viewer.hasPendingLayout ? page_number : oneIndexedPageNumber,
+  );
+  let pdfRotation = $derived(viewer.hasPendingLayout ? 0 : rotation);
+
+  // Width and height have already been converted from pt to px in `pagesFromSpec`,
   // but the PDF.js render methods use the unconverted pt values, so we need to pass
   // them a converted scale
   let pxScale = $derived(scale * PT_TO_PX);
@@ -99,7 +119,10 @@ Selectable text can be rendered in one of two ways:
     if (!canvas || !page) return;
 
     const context = canvas.getContext("2d");
-    const viewport = page.getViewport({ scale });
+    const viewport = page.getViewport({
+      scale,
+      rotation: normalizeAngle(page.rotate + pdfRotation),
+    });
     const dpr = window?.devicePixelRatio ?? 1;
 
     const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined;
@@ -133,7 +156,10 @@ Selectable text can be rendered in one of two ways:
 
     if (!page) return;
 
-    const viewport = page.getViewport({ scale });
+    const viewport = page.getViewport({
+      scale,
+      rotation: normalizeAngle(page.rotate + pdfRotation),
+    });
 
     if (textLayer) {
       textLayer.update({ viewport });
@@ -222,12 +248,15 @@ Selectable text can be rendered in one of two ways:
   });
   let document = $derived(viewer.document!);
   let page = $state<Promise<PDFPageProxy>>();
+
+  let viewing = $derived(viewer.mode !== "edit");
+
   // render when anything changes
   // (PDFPage normally only renders when the viewer loads a PDF, but guard `pdf`
   // in case this component ends up in a viewer that never loads a PDF)
   $effect(() => {
     if (!visible || !viewer.pdf || page) return;
-    page = Promise.resolve(viewer.pdf).then((pdf) => pdf.getPage(page_number));
+    page = Promise.resolve(viewer.pdf).then((pdf) => pdf.getPage(pageNumber));
   });
 
   // handle 0 sizing when page_spec is unavailable
@@ -237,14 +266,12 @@ Selectable text can be rendered in one of two ways:
     const pagePromise = page;
     if (pagePromise && width === 0 && height === 0) {
       pagePromise.then((p) => {
-        // It's safe to assume that PDFPageProxy.view is 4 elements long
-        width = p.view[2]!;
-        height = p.view[3]!;
+        // PDFPageProxy.view is [x1, y1, x2, y2] in points.
+        pageData.width = p.view[2]! * PT_TO_PX;
+        pageData.height = p.view[3]! * PT_TO_PX;
       });
     }
   });
-  let aspect = $derived(height / width);
-  let orientation = $derived(height > width ? "vertical" : "horizontal");
   // The box this page occupies, at the zoom it will render at. Sizing it from
   // the intrinsic page width instead would lay every not-yet-rendered page out
   // at 100% while rendered ones sit at the real zoom, so boxes — and everything
@@ -256,6 +283,7 @@ Selectable text can be rendered in one of two ways:
     // reading it only inside the async `.then` below would not register it,
     // and numeric zoom changes (which flow through `pxScale`) wouldn't re-render.
     pxScale;
+    pdfRotation;
     if (!visible || pinching) return;
     Promise.all([viewer.pdf, page]).then(([pdf, page]) => {
       render(page, canvas, pxScale).catch(ignoreCancelled);
@@ -288,11 +316,10 @@ Selectable text can be rendered in one of two ways:
     [
       ...($pending[document.id] ?? []),
       ...($redactions[document.id] ?? []),
-    ].filter((r) => r.page_number === page_number - 1),
+    ].filter((r) => r.page_number === index),
   );
   let page_level_notes = $derived(
-    getNotes(viewer.notes)[page_number - 1]?.filter((n) => isPageLevel(n)) ??
-      [],
+    getNotes(viewer.notes)[index]?.filter((n) => isPageLevel(n)) ?? [],
   );
 
   let canEdit = $derived(!viewer.embed && viewer.document?.edit_access);
@@ -300,9 +327,9 @@ Selectable text can be rendered in one of two ways:
 
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
-<Page {page_number} track bind:width={pageWidth} bind:visible>
+<Page pageId={id} {page_number} track bind:width={pageWidth} bind:visible>
   {#snippet children({ visible })}
-    {#if page_level_notes.length}
+    {#if page_level_notes.length && viewing}
       <div class="page-notes pin-x">
         {#each page_level_notes as note}
           <Note {note} />
@@ -315,7 +342,7 @@ Selectable text can be rendered in one of two ways:
       class={["page-container", orientation, visible && "visible"]}
       class:visible
       class:debug
-      style:--aspect={aspect}
+      style:--aspect={aspectRatio}
       style:--width="{layoutWidth}px"
       style:--height="{height}px"
       style:--scale-factor={pxScale}
@@ -358,21 +385,23 @@ Selectable text can be rendered in one of two ways:
         </div>
       {/if}
 
-      <AnnotationLayer page_number={page_number - 1} />
+      {#if viewing}
+        <AnnotationLayer page_number={index} />
+      {/if}
 
       {#if redactions_for_page.length > 0 || viewer.mode === "redacting"}
         <RedactionLayer
-          page_number={page_number - 1}
+          page_number={index}
           active={viewer.mode === "redacting"}
           id={document.id.toString()}
         />
       {/if}
 
-      {#if canEdit && currentSelection}
+      {#if viewing && canEdit && currentSelection}
         <SelectionToolbar
           page_number={page_number - 1}
           selection={currentSelection}
-          pageRef={textContainer}
+          pageRef={textContainer!}
         />
       {/if}
     </div>
@@ -381,7 +410,7 @@ Selectable text can be rendered in one of two ways:
 
 <style>
   .page-container {
-    aspect-ratio: 1 / var(--aspect);
+    aspect-ratio: var(--aspect);
     margin: 0;
     position: relative;
 
@@ -456,6 +485,20 @@ Selectable text can be rendered in one of two ways:
   .selectable-text :global(::selection) {
     color: transparent;
     background: Highlight;
+  }
+
+  /* pdfjs's TextLayer adds the rotation to a data attribute
+  but never actually applies the transform */
+  .selectable-text:global([data-main-rotation="90"]) {
+    transform: rotate(90deg) translateY(-100%);
+  }
+
+  .selectable-text:global([data-main-rotation="180"]) {
+    transform: rotate(180deg) translate(-100%, -100%);
+  }
+
+  .selectable-text:global([data-main-rotation="270"]) {
+    transform: rotate(270deg) translateX(-100%);
   }
 
   /* Delayed so pages that draw quickly never flash it. */

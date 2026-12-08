@@ -3,7 +3,7 @@ Must be a child of a ViewerContext
  -->
 
 <script lang="ts">
-  import type { ReadMode, WriteMode } from "$lib/api/types";
+  import type { ReadMode, ViewerMode, WriteMode } from "$lib/api/types";
 
   import { page } from "$app/state";
 
@@ -11,12 +11,14 @@ Must be a child of a ViewerContext
   import {
     Comment16,
     EyeClosed16,
+    Pencil16,
     File16,
     Typography16,
     Apps16,
     Note16,
     ChevronDown12,
     Search16,
+    ThreeBars16,
   } from "svelte-octicons";
 
   import Button from "$lib/components/common/Button.svelte";
@@ -58,6 +60,7 @@ Must be a child of a ViewerContext
   const writeModes: Map<WriteMode, string> = new Map([
     ["annotating", $_("mode.annotating")],
     ["redacting", $_("mode.redacting")],
+    ["edit", $_("mode.editing")],
   ]);
 
   const icons = {
@@ -67,15 +70,16 @@ Must be a child of a ViewerContext
     notes: Note16,
     annotating: Comment16,
     redacting: EyeClosed16,
+    edit: Pencil16,
     search: Search16,
   };
 
   let document = $derived(viewer.document!);
   let canWrite = $derived(!viewer.embed && document.edit_access);
   let BREAKPOINTS = $derived({
-    READ_MENU: width > remToPx(52),
-    WRITE_MENU: width < remToPx(37),
-    SEARCH_MENU: width < remToPx(24),
+    MENU: width > remToPx(56),
+    SEARCH_MENU: width < remToPx(32),
+    COMPACT_MENU: width < remToPx(20),
   });
 
   let current = $derived(
@@ -83,11 +87,17 @@ Must be a child of a ViewerContext
       ([value]) => value === viewer.mode,
     )?.[1],
   );
+
+  // If the user is in grid mode, the edit button opens bulk edit.
+  function getMode(mode: ViewerMode): ViewerMode {
+    if (mode === "edit" && viewer.mode === "grid") return "bulk";
+    return mode;
+  }
 </script>
 
 <PageToolbar bind:width>
   {#snippet left()}
-    {#if BREAKPOINTS.READ_MENU}
+    {#if BREAKPOINTS.MENU}
       <div class="tabs" role="tablist">
         {#each readModeTabs.entries() as [value, name]}
           <Tab
@@ -108,75 +118,93 @@ Must be a child of a ViewerContext
         {/each}
       </div>
     {:else}
-      <Dropdown position="bottom-start">
-        {#snippet anchor()}
-          <NavItem>
-            {#snippet start()}
-              {@const CurrentModeIcon = icons[viewer.mode]}
-              {#if CurrentModeIcon}
-                <CurrentModeIcon />
-              {/if}
-            {/snippet}
-            {current}
-            {#snippet end()}
-              <ChevronDown12 />
-            {/snippet}
-          </NavItem>
-        {/snippet}
-        {#snippet inner({ close })}
-          <Menu>
-            {#each readModeDropdownItems.entries() as [value, name]}
-              <MenuItem
-                selected={viewer.mode === value}
-                href={getViewerHref({
-                  document,
-                  mode: value,
-                  embed: viewer.embed,
-                  query,
-                })}
-                preserveQS
-                onclick={close}
-              >
-                {@const ReadModeIcon = icons[value]}
-                {#if ReadModeIcon}
-                  {#snippet icon()}<ReadModeIcon />{/snippet}
+      <div class="menus">
+        <Dropdown position="bottom-start">
+          {#snippet anchor()}
+            <NavItem>
+              {#snippet start()}
+                {@const CurrentModeIcon = icons[viewer.mode]}
+                {#if CurrentModeIcon && !BREAKPOINTS.COMPACT_MENU}
+                  <CurrentModeIcon />
                 {/if}
-                {name}
-              </MenuItem>
-            {/each}
-            {#if BREAKPOINTS.WRITE_MENU && canWrite}
-              {#each writeModes as [value, name]}
+              {/snippet}
+              {current}
+              {#snippet end()}
+                <ChevronDown12 />
+              {/snippet}
+            </NavItem>
+          {/snippet}
+          {#snippet inner({ close })}
+            <Menu>
+              {#each readModeDropdownItems.entries() as [value, name]}
                 <MenuItem
                   selected={viewer.mode === value}
                   href={getViewerHref({
                     document,
                     mode: value,
                     embed: viewer.embed,
+                    query,
                   })}
+                  preserveQS
                   onclick={close}
                 >
-                  {@const WriteModeIcon = icons[value]}
-                  {#if WriteModeIcon}
-                    {#snippet icon()}<WriteModeIcon />{/snippet}
+                  {@const ReadModeIcon = icons[value]}
+                  {#if ReadModeIcon}
+                    {#snippet icon()}<ReadModeIcon />{/snippet}
                   {/if}
                   {name}
                 </MenuItem>
               {/each}
-            {/if}
-          </Menu>
-        {/snippet}
-      </Dropdown>
+            </Menu>
+          {/snippet}
+        </Dropdown>
+        {#if canWrite}
+          <Dropdown position="bottom-start">
+            {#snippet anchor()}
+              <NavItem>
+                {#snippet start()}
+                  {#if !BREAKPOINTS.COMPACT_MENU}
+                    <ThreeBars16 />
+                  {/if}
+                {/snippet}
+                {$_("mode.modify")}
+                {#snippet end()}
+                  <ChevronDown12 />
+                {/snippet}
+              </NavItem>
+            {/snippet}
+            {#snippet inner({ close })}
+              <Menu>
+                {#each writeModes.entries() as [value, name]}
+                  <MenuItem
+                    href={getViewerHref({
+                      document,
+                      mode: getMode(value),
+                      embed: viewer.embed,
+                      query,
+                    })}
+                    onclick={close}
+                  >
+                    {name}
+                  </MenuItem>
+                {/each}
+              </Menu>
+            {/snippet}
+          </Dropdown>
+        {/if}
+      </div>
     {/if}
   {/snippet}
   {#snippet right()}
     <Flex justify="end">
-      {#if !BREAKPOINTS.WRITE_MENU && canWrite}
+      {#if BREAKPOINTS.MENU && canWrite}
         {#each writeModes as [value, name]}
           <Button
             ghost
+            minW={false}
             href={getViewerHref({
               document,
-              mode: value,
+              mode: getMode(value),
               embed: viewer.embed,
               query,
             })}
@@ -215,6 +243,11 @@ Must be a child of a ViewerContext
     display: flex;
     padding: 0 1rem;
   }
+
+  .menus {
+    white-space: nowrap;
+  }
+
   .icon {
     flex: 0 0 auto;
     display: inline-flex;

@@ -19,7 +19,7 @@ export type Sizes = "thumbnail" | "small" | "normal" | "large" | "xlarge";
 // modes ending in -ing are writing modes
 export type ReadMode = "document" | "text" | "grid" | "notes" | "search";
 
-export type WriteMode = "redacting" | "annotating";
+export type WriteMode = "redacting" | "annotating" | "edit" | "bulk";
 
 export type ViewerMode = ReadMode | WriteMode;
 
@@ -319,6 +319,14 @@ export interface Redaction extends BBox {
 }
 
 export type Bounds = [number, number, number, number];
+
+export type Angle = "cc" | "ccw" | "hw";
+
+export interface Modification {
+  page: string;
+  id?: string;
+  modifications?: { type: "rotate"; angle: Angle }[];
+}
 
 export interface DataUpdate {
   values: string[];

@@ -20,7 +20,7 @@
 
   let keepMounted = $derived.by(() => {
     const MOUNTED = 200;
-    const pageCount = viewer.pageSizes.length;
+    const pageCount = viewer.pages.length;
     const start = Math.max(
       0,
       Math.min(viewer.page - 1 - MOUNTED / 2, pageCount - MOUNTED),
@@ -44,11 +44,7 @@
   style:--zoom={+viewer.zoom || 1}
 >
   {#await viewer.text then text}
-    <Virtualizer
-      data={text?.pages ?? []}
-      getKey={({ page }) => page}
-      {keepMounted}
-    >
+    <Virtualizer data={text?.pages ?? []} getKey={(_, i) => i} {keepMounted}>
       {#snippet children({ page, contents })}
         <Page page_number={page + 1} track>
           <pre>
