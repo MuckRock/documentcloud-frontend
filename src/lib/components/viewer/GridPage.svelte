@@ -37,6 +37,7 @@
       KeyboardSensor,
     ],
     get disabled() {
+      if (!edit) return true;
       // Disallow dropping pages within the selected range
       return { draggable: false, droppable: viewer.selectedPages.has(id) };
     },

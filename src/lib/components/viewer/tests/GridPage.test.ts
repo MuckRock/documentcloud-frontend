@@ -106,8 +106,37 @@ describe("GridPage", () => {
     expect(img(1)).not.toBeNull();
   });
 
+  it("cannot be dragged outside bulk edit mode", async () => {
+    renderPages();
+
+    await waitFor(() =>
+      expect(box(1)).toHaveAttribute("aria-disabled", "true"),
+    );
+  });
+
+  it("becomes draggable on entering bulk edit mode", async () => {
+    const { viewer } = renderPages();
+    await waitFor(() =>
+      expect(box(1)).toHaveAttribute("aria-disabled", "true"),
+    );
+
+    viewer.mode = "bulk";
+
+    await waitFor(() =>
+      expect(box(1)).toHaveAttribute("aria-disabled", "false"),
+    );
+  });
+
   describe("in bulk edit mode", () => {
     const renderBulk = () => renderPages({}, { mode: "bulk" });
+
+    it("can be dragged", async () => {
+      renderBulk();
+
+      await waitFor(() =>
+        expect(box(1)).toHaveAttribute("aria-disabled", "false"),
+      );
+    });
 
     const selected = (viewer: ViewerState) =>
       viewer.pages.flatMap(({ id }, i) =>
