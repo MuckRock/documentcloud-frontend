@@ -35,7 +35,6 @@ DragDropProvider GridPage requires, and hands the ViewerState to `onViewer`.
         {index}
         width={100}
         height={130}
-        margin={0}
         rotation={0}
         src="https://assets.documentcloud.org/p{index + 1}-small.gif"
         {...pageProps}

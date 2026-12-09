@@ -13,12 +13,11 @@
     index: number;
     width: number;
     height: number;
-    margin: number;
     rotation: number;
     src: string;
   }
 
-  let { id, index, rotation, width, height, margin, src }: Props = $props();
+  let { id, index, rotation, width, height, src }: Props = $props();
 
   let missing = $state(false);
 
@@ -58,7 +57,7 @@
 </script>
 
 {#snippet image(selected = false)}
-  <div class={["image", { selected, drop: sortable.isDropTarget }]}>
+  <div class={["image", { selected }]}>
     {#if missing}
       <div class="loading" role="img" aria-label={$_("common.loading")}>
         <Sync16 class="spin" fill="var(--gray-4)" />
@@ -80,7 +79,6 @@
   class={["page-container", { edit }]}
   style:--width="{width}px"
   style:--height="{height}px"
-  style:--margin="{margin}px"
   style:--rotation="{rotation}deg"
   data-drag-count={viewer.selectedPages.size}
   {@attach sortable.attach}
@@ -91,6 +89,7 @@
         <button
           tabindex="-1"
           onclick={({ shiftKey }) => viewer.selectPage(id, shiftKey)}
+          class:drop={sortable.isDropTarget}
         >
           {@render image(selected)}
         </button>
@@ -142,6 +141,8 @@
     background: none;
     cursor: inherit;
     padding: 0;
+    position: relative;
+    display: flex;
   }
 
   button:focus-visible {
@@ -150,6 +151,11 @@
 
   a {
     display: block;
+  }
+
+  button,
+  a {
+    flex-basis: var(--page-height);
   }
 
   .image,
@@ -167,7 +173,6 @@
   .image {
     position: relative;
     box-shadow: var(--shadow-1);
-    margin-bottom: var(--margin);
   }
 
   :global([data-dnd-dragging]) .image {
@@ -202,7 +207,7 @@
     content: "";
     position: absolute;
     top: 0;
-    bottom: calc(var(--margin) * -1);
+    bottom: 0;
     left: calc(100%);
     width: 1rem;
     border-right: 2px solid var(--blue-3);

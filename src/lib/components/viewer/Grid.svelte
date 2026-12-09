@@ -96,7 +96,11 @@
 </script>
 
 <DragDropProvider {onDragStart} {onDragEnd}>
-  <div class="pages" bind:clientWidth={containerWidth}>
+  <div
+    class="pages"
+    style:--page-height="{lanes > 1 ? maxHeight : 0}px"
+    bind:clientWidth={containerWidth}
+  >
     {#if browser}
       <VMasonry
         getKey={({ id }) => id}
@@ -111,14 +115,13 @@
           index,
         )}
           {@const height = width / aspectRatio}
-          {@const margin = lanes > 1 ? maxHeight - height : 0}
           {@const src = pageImageUrl(
             document,
             oneIndexedPageNumber,
             size,
             viewer.imageVersion,
           ).href}
-          <GridPage {id} {index} {width} {height} {margin} {rotation} {src} />
+          <GridPage {id} {index} {width} {height} {rotation} {src} />
         {/snippet}
       </VMasonry>
     {/if}
