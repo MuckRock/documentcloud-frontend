@@ -27,7 +27,6 @@
     index: 0,
     width,
     height: width * (792 / 612),
-    margin: 0,
     rotation: 0,
     src: pageImageUrl(document, 1, "small").href,
   };

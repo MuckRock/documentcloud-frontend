@@ -66,11 +66,10 @@ describe("GridPage", () => {
   });
 
   it("sizes the thumbnail from its slot", () => {
-    renderPages({ width: 120, height: 90, margin: 15 });
+    renderPages({ width: 120, height: 90 });
 
     expect(box(1).style.getPropertyValue("--width")).toBe("120px");
     expect(box(1).style.getPropertyValue("--height")).toBe("90px");
-    expect(box(1).style.getPropertyValue("--margin")).toBe("15px");
   });
 
   it("turns the image for a quarter rotation", () => {
