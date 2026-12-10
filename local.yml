@@ -11,10 +11,10 @@ services:
     networks:
       default:
         aliases:
-          - internal.www.dev.documentcloud.org
+          - www.dev.documentcloud.org.internal
       squarelet_default:
         aliases:
-          - internal.www.dev.documentcloud.org
+          - www.dev.documentcloud.org.internal
     environment:
       DOCKER: true
       NODE_TLS_REJECT_UNAUTHORIZED: 0 # todo: solve local certificate chain issues
@@ -31,10 +31,10 @@ services:
     networks:
       default:
         aliases:
-          - internal.www.dev.documentcloud.org
+          - www.dev.documentcloud.org.internal
       squarelet_default:
         aliases:
-          - internal.www.dev.documentcloud.org
+          - www.dev.documentcloud.org.internal
     environment:
       DOCKER: true
       NODE_TLS_REJECT_UNAUTHORIZED: 0 # todo: solve local certificate chain issues
