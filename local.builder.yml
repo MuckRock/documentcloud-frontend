@@ -1,3 +1,5 @@
+name: ${COMPOSE_PROJECT_NAME:-documentcloud-frontend}
+
 services:
   base:
     image: node:22
@@ -65,5 +67,7 @@ volumes:
     external: true
 
 networks:
+  # A second checkout sets SQUARELET_NETWORK_EXTERNAL=false in .env to get a
+  # private network instead of sharing Squarelet's.
   squarelet_default:
-    external: true
+    external: ${SQUARELET_NETWORK_EXTERNAL:-true}
