@@ -269,7 +269,9 @@
     }
   },
   "error": {
-    "report": "Informar un problema"
+    "report": "Informar un problema",
+    "loadFailed": "Parte de esta página no se cargó. Volver a cargarla puede solucionarlo.",
+    "reference": "Ref. {id} · versión {version}"
   },
   "noDocuments": {
     "noSearchResults": "No resultados de b\u00fasqueda",
