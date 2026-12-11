@@ -30,6 +30,8 @@ describe("client error reports", () => {
 
   test("logs a hydration failure report to the server log", async () => {
     const report = {
+      id: "a3f9c2e1",
+      kind: "load",
       status: 500,
       message: "Internal Error",
       error:

@@ -164,6 +164,10 @@
     "project": "Projekt",
     "source": "Quelle"
   },
+  "error": {
+    "loadFailed": "Ein Teil dieser Seite wurde nicht geladen. Neuladen kann das Problem beheben.",
+    "reference": "Ref. {id} · Build {version}"
+  },
   "noDocuments": {
     "noSearchResults": "Keine Suchergebnisse",
     "queryNoResults": "Ihre Suchanfrage lieferte keine Ergebnisse. Versuchen Sie es erneut mit einer breiteren Suchanfrage."

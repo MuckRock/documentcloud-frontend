@@ -269,7 +269,9 @@
     }
   },
   "error": {
-    "report": "Segnala un problema"
+    "report": "Segnala un problema",
+    "loadFailed": "Parte di questa pagina non è stata caricata. Ricaricarla potrebbe risolvere il problema.",
+    "reference": "Rif. {id} · build {version}"
   },
   "noDocuments": {
     "noSearchResults": "Nessuna ricerca di risulti",

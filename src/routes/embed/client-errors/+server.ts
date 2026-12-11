@@ -3,6 +3,8 @@ import type { RequestEvent } from "./$types";
 
 const MAX_FIELD_LENGTH = 1000;
 const FIELDS = [
+  "id",
+  "kind",
   "status",
   "message",
   "error",

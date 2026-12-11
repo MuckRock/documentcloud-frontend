@@ -280,7 +280,9 @@
   "error": {
     "error": "Error",
     "report": "Report a problem",
-    "signIn": "To access private content, <a href=\"{href}\">sign in first</a>."
+    "signIn": "To access private content, <a href=\"{href}\">sign in first</a>.",
+    "loadFailed": "Part of this page didn't load. Reloading may fix it.",
+    "reference": "Ref {id} · build {version}"
   },
   "noDocuments": {
     "noSearchResults": "No search results",
