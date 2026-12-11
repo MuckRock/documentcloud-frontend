@@ -34,6 +34,8 @@ async function build(src, dir, filename) {
       "process.env.DEPLOY_PRIME_URL": JSON.stringify(
         process.env.DEPLOY_PRIME_URL ?? "",
       ),
+      // The staging config is bundled even in production; an unreplaced `process` throws in browsers.
+      "process.env.APP_URL": JSON.stringify(process.env.APP_URL ?? ""),
     },
   });
 }
