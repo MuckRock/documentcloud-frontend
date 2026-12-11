@@ -134,7 +134,13 @@ This makes the state of those processes available via context.
   });
 
   $effect(() => {
-    if (isSignedIn(me) && ($documents.length > 0 || $addons.length > 0)) {
+    if (
+      isSignedIn(me) &&
+      ($documents.length > 0 ||
+        $addons.some(
+          (run) => run.status === "queued" || run.status === "in_progress",
+        ))
+    ) {
       load();
     }
 
