@@ -8,7 +8,14 @@ declare global {
   }
 
   namespace App {
-    // interface Error {}
+    interface Error {
+      message: string;
+      /** Matches the `id` of the report in the Worker logs. */
+      id?: string;
+      version?: string;
+      /** "load" when the browser couldn't fetch one of the page's modules. */
+      kind?: "load" | "unexpected";
+    }
     // interface Locals {}
 
     interface PageData {

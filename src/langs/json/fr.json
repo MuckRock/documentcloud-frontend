@@ -269,7 +269,9 @@
     }
   },
   "error": {
-    "report": "Signaler un probl\u00e8me"
+    "report": "Signaler un probl\u00e8me",
+    "loadFailed": "Une partie de cette page ne s'est pas charg\u00e9e. Recharger la page peut r\u00e9soudre le probl\u00e8me.",
+    "reference": "R\u00e9f. {id} \u00b7 version {version}"
   },
   "noDocuments": {
     "noSearchResults": "Aucune r\u00e9ponse de recherche",
