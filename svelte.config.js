@@ -22,6 +22,10 @@ export default {
       "@/test": "./src/test",
       "@/test/*": "./src/test/*",
     },
+    serviceWorker: {
+      // keep wrangler's .assetsignore out of the service worker precache
+      files: (filepath) => !filepath.endsWith(".assetsignore"),
+    },
   },
 
   // Consult https://svelte.dev/docs/svelte/svelte-compiler#preprocess
