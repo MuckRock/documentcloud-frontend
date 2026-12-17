@@ -12,10 +12,7 @@
   "preview_urls": false,
   "workers_dev": false,
   "keep_vars": true,
-  "routes": [
-    { "custom_domain": true, "pattern": "www.documentcloud.org" },
-    { "custom_domain": true, "pattern": "embed.documentcloud.org" }
-  ],
+  "routes": [{ "custom_domain": true, "pattern": "www.documentcloud.org" }],
   "build": { "command": "npm run build" },
   "observability": {
     "enabled": true,
@@ -34,5 +31,27 @@
   },
   "placement": {
     "mode": "smart"
+  },
+  "env": {
+    "embed": {
+      "routes": [
+        { "custom_domain": true, "pattern": "embed.documentcloud.org" }
+      ],
+      // Replaces the top-level observability block; nothing is merged in.
+      "observability": {
+        "enabled": true,
+        "logs": {
+          "enabled": true,
+          "head_sampling_rate": 0.5,
+          "persist": true,
+          "invocation_logs": false
+        },
+        "traces": {
+          "enabled": true,
+          "persist": true,
+          "head_sampling_rate": 0.25
+        }
+      }
+    }
   }
 }
