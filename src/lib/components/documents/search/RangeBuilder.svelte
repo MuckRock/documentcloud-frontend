@@ -148,11 +148,7 @@
       <button
         class="search-ac-insert-btn"
         type="button"
-        onmousedown={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          handleFixedInsert();
-        }}
+        onclick={handleFixedInsert}
       >
         Insert
       </button>
@@ -245,11 +241,7 @@
       <button
         class="search-ac-insert-btn"
         type="button"
-        onmousedown={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          handleRangeInsert();
-        }}
+        onclick={handleRangeInsert}
       >
         Insert
       </button>
