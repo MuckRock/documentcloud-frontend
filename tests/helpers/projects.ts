@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 import { openModalForm } from "./documents";
+import { press, tabTo, typeInto } from "./keyboard";
 
 /**
  * Resolve the API origin for the environment under test. Mirrors the same logic
@@ -37,10 +38,16 @@ export interface CreatedProject {
  * paginated and not newest-first, so we filter by the (unique) title. The
  * `query` filter is index-backed and can lag a beat behind the create, so retry
  * the navigation until our project shows up.
+ *
+ * With `keyboard`, submits by pressing Enter in the title field.
  */
 export async function createProject(
   page: Page,
-  { title, description }: { title: string; description?: string },
+  {
+    title,
+    description,
+    keyboard = false,
+  }: { title: string; description?: string; keyboard?: boolean },
 ): Promise<CreatedProject> {
   await page.goto("/projects/");
 
@@ -50,16 +57,28 @@ export async function createProject(
   await openModalForm(
     page.getByRole("button", { name: "Create Project", exact: true }),
     createForm,
+    { keyboard },
   );
 
-  await createForm.locator('input[name="title"]').fill(title);
-  if (description) {
-    await createForm.locator('textarea[name="description"]').fill(description);
+  const titleInput = createForm.locator('input[name="title"]');
+  const descriptionInput = createForm.locator('textarea[name="description"]');
+  if (keyboard) {
+    await tabTo(page, titleInput);
+    await typeInto(titleInput, title);
+    if (description) {
+      await tabTo(page, descriptionInput, { max: 1 });
+      await page.keyboard.type(description);
+      await tabTo(page, titleInput, { max: 1, back: true });
+    }
+    await press(titleInput, "Enter");
+  } else {
+    await titleInput.fill(title);
+    if (description) await descriptionInput.fill(description);
+    // The submit button also reads "Create Project"; scope it to the form.
+    await createForm
+      .getByRole("button", { name: "Create Project", exact: true })
+      .click();
   }
-  // The submit button also reads "Create Project"; scope it to the form.
-  await createForm
-    .getByRole("button", { name: "Create Project", exact: true })
-    .click();
   await expect(createForm).toBeHidden({ timeout: 15_000 });
 
   // Find our project by title. Retry the search navigation to ride out any

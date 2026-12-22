@@ -3,6 +3,8 @@ import type { Document } from "$lib/api/types";
 
 import { expect } from "@playwright/test";
 
+import { FROM_PAGE_TOP, press, tabTo, typeInto } from "./keyboard";
+
 // The fields these helpers read off the document JSON. Derived from the app's
 // `Document` type so the status union etc. stay in sync.
 export type DocDetail = Pick<
@@ -29,15 +31,21 @@ export async function fetchDoc(
  * Open a modal by clicking its trigger, retrying until the modal's form is
  * visible. A trigger's onclick only fires once the view has hydrated, so an
  * early click can silently no-op (it just focuses the button) — retry until the
- * modal actually appears.
+ * modal actually appears. With `keyboard`, tabs to the trigger and presses Enter
+ * instead.
  */
 export async function openModalForm(
   trigger: Locator,
   form: Locator,
-  { timeout = 20_000 }: { timeout?: number } = {},
+  {
+    timeout = 20_000,
+    keyboard = false,
+  }: { timeout?: number; keyboard?: boolean } = {},
 ): Promise<void> {
+  if (keyboard) await tabTo(trigger.page(), trigger, { max: FROM_PAGE_TOP });
   await expect(async () => {
-    await trigger.click();
+    if (keyboard) await press(trigger, "Enter");
+    else await trigger.click();
     await expect(form).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout });
 }
@@ -94,10 +102,15 @@ export interface UploadedDoc {
  * Upload a single document through the UI and return its id and API URL. Stops
  * once the document is created; callers wait for processing separately (via
  * `waitForProcessed`). Shared by every spec that needs a throwaway document.
+ * With `keyboard`, submits by pressing Enter in the title field.
  */
 export async function uploadDocument(
   page: Page,
-  { title, fixture }: { title: string; fixture: string },
+  {
+    title,
+    fixture,
+    keyboard = false,
+  }: { title: string; fixture: string; keyboard?: boolean },
 ): Promise<UploadedDoc> {
   await page.goto("/upload/");
 
@@ -112,12 +125,23 @@ export async function uploadDocument(
   // Drive the real file chooser rather than poking the hidden <input>, so the
   // component's onchange handler actually runs and registers the file.
   const fileChooser = page.waitForEvent("filechooser");
-  await selectFiles.click();
+  if (keyboard) {
+    await tabTo(page, selectFiles, { max: FROM_PAGE_TOP });
+    await press(selectFiles, "Enter");
+  } else {
+    await selectFiles.click();
+  }
   await (await fileChooser).setFiles(fixture);
 
   const titleInput = page.locator('input[name="title"]');
   await expect(titleInput).toBeVisible();
-  await titleInput.fill(title);
+  if (keyboard) {
+    // The file list comes before the button that adds to it.
+    await tabTo(page, titleInput, { back: true });
+    await typeInto(titleInput, title);
+  } else {
+    await titleInput.fill(title);
+  }
 
   // The upload happens client-side, hitting the API directly. Capture the
   // create call (POST .../api/documents/) to learn the new document's id.
@@ -126,7 +150,13 @@ export async function uploadDocument(
       r.request().method() === "POST" &&
       /\/documents\/$/.test(new URL(r.url()).pathname),
   );
-  await page.getByRole("button", { name: "Begin Upload", exact: true }).click();
+  if (keyboard) {
+    await press(titleInput, "Enter");
+  } else {
+    await page
+      .getByRole("button", { name: "Begin Upload", exact: true })
+      .click();
+  }
 
   const created = await createResponse;
   expect(created.ok()).toBeTruthy();

@@ -8,6 +8,7 @@ import {
   uploadDocument,
   waitForProcessed,
 } from "./helpers/documents";
+import { choosePublicAccess, press, tabTo, typeInto } from "./helpers/keyboard";
 
 // A small PDF keeps processing fast.
 const FIXTURE = "tests/fixtures/Small pdf.pdf";
@@ -135,6 +136,119 @@ test("upload → process → view → publish → check modes → delete", async
       .toBe(404);
   } finally {
     // Safety net: never leave a test document behind.
+    if (!deletedViaUi && docApiUrl && baseURL) {
+      await deleteDocument(page, docApiUrl, baseURL);
+    }
+  }
+});
+
+test("upload → publish → edit → delete from the keyboard", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  page.on("dialog", (dialog) => dialog.accept());
+
+  const title = uniqueTitle("E2E keyboard");
+  const editedTitle = `${title} (edited)`;
+  let docApiUrl: string | undefined;
+  let deletedViaUi = false;
+
+  const fetchDetail = async () => (await page.request.get(docApiUrl!)).json();
+
+  try {
+    // --- UPLOAD ---------------------------------------------------------
+    const uploaded = await uploadDocument(page, {
+      title,
+      fixture: FIXTURE,
+      keyboard: true,
+    });
+    docApiUrl = uploaded.docApiUrl;
+    const processed = await waitForProcessed(page.request, docApiUrl);
+    expect(processed.title).toBe(title);
+    const viewerUrl = `/documents/${uploaded.id}-${processed.slug}/`;
+
+    // --- CHANGE ACCESS --------------------------------------------------
+    await page.goto(viewerUrl);
+    const form = page.locator('form[action*="?/edit"]');
+    await openModalForm(
+      page.getByRole("button", { name: "Private", exact: true }),
+      form,
+      { keyboard: true },
+    );
+    await choosePublicAccess(form);
+    await page.keyboard.press("Enter");
+    await expect(form).toBeHidden({ timeout: 15_000 });
+    await expect
+      .poll(async () => (await fetchDetail()).access, { timeout: 15_000 })
+      .toBe("public");
+
+    // --- EDIT METADATA --------------------------------------------------
+    // A fresh load, so the last save's invalidate can't reset the form.
+    await page.goto(viewerUrl);
+    const editButton = page.getByRole("button", {
+      name: "Edit Document Metadata",
+      exact: true,
+    });
+    const titleInput = form.locator('input[name="title"]');
+    const noindex = form.getByRole("switch");
+
+    await openModalForm(editButton, form, { keyboard: true });
+    await expect(titleInput).toBeFocused();
+    await typeInto(titleInput, editedTitle);
+    await tabTo(page, form.locator('textarea[name="description"]'), { max: 1 });
+    await page.keyboard.type("Edited from the keyboard.");
+    // The description's help text has a link in between.
+    await tabTo(page, form.locator('input[name="source"]'), { max: 2 });
+    await page.keyboard.type("Keyboard");
+    await page.keyboard.press("Enter");
+    await expect(form).toBeHidden({ timeout: 15_000 });
+
+    // Enter submits the form; it must not flip the switch on the way.
+    await expect.poll(fetchDetail, { timeout: 15_000 }).toMatchObject({
+      title: editedTitle,
+      description: "Edited from the keyboard.",
+      source: "Keyboard",
+      noindex: false,
+    });
+
+    await page.goto(viewerUrl);
+    await openModalForm(editButton, form, { keyboard: true });
+    await tabTo(page, noindex);
+    await press(noindex, "Space");
+    await expect(noindex).toBeChecked();
+    const save = form.getByRole("button", { name: "Save", exact: true });
+    await tabTo(page, save);
+    await press(save, "Enter");
+    await expect(form).toBeHidden({ timeout: 15_000 });
+    await expect
+      .poll(async () => (await fetchDetail()).noindex, { timeout: 15_000 })
+      .toBe(true);
+
+    // --- DELETE ---------------------------------------------------------
+    await page.goto(viewerUrl);
+    const confirmForm = page.locator('form[action*="?/delete"]');
+    await openModalForm(
+      page.getByRole("button", { name: "Delete", exact: true }),
+      confirmForm,
+      { keyboard: true },
+    );
+    const confirm = confirmForm.getByRole("button", {
+      name: "Delete",
+      exact: true,
+    });
+    await tabTo(page, confirm);
+    await press(confirm, "Enter");
+    await page.waitForURL((url) => url.pathname === "/documents/", {
+      timeout: 30_000,
+    });
+    deletedViaUi = true;
+    await expect
+      .poll(async () => (await page.request.get(docApiUrl!)).status(), {
+        timeout: 15_000,
+      })
+      .toBe(404);
+  } finally {
     if (!deletedViaUi && docApiUrl && baseURL) {
       await deleteDocument(page, docApiUrl, baseURL);
     }

@@ -8,6 +8,7 @@ import {
   uploadDocument,
   waitForProcessed,
 } from "./helpers/documents";
+import { FROM_PAGE_TOP, press, tabTo, typeInto } from "./helpers/keyboard";
 
 // Section lifecycle: open the "Sections" modal, create/update/delete a section.
 // CRUD is direct browser→API, so each step is verified from its call's response.
@@ -16,15 +17,24 @@ import {
  * Open the Sections modal from the pagination toolbar and return its form.
  * Both clicks depend on hydrated handlers, so retry until the form appears. On
  * a fresh doc the menu button reads "Add Sections"; with sections, "Edit
- * Sections".
+ * Sections". With `keyboard`, tabs to both and presses Enter instead.
  */
-async function openSectionsModal(page: Page) {
+async function openSectionsModal(page: Page, { keyboard = false } = {}) {
   const form = page.locator(".dialog form");
   await expect(async () => {
-    await page.locator(".left .anchor", { hasText: "Sections" }).click();
-    await page
-      .getByRole("button", { name: /^(Add Sections|Edit Sections)$/ })
-      .click();
+    const menu = page.locator(".left .anchor", { hasText: "Sections" });
+    const item = page.getByRole("button", {
+      name: /^(Add Sections|Edit Sections)$/,
+    });
+    if (keyboard) {
+      await tabTo(page, menu, { max: FROM_PAGE_TOP });
+      await press(menu, "Enter");
+      await tabTo(page, item);
+      await press(item, "Enter");
+    } else {
+      await menu.click();
+      await item.click();
+    }
     await expect(form).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   return form;
@@ -105,6 +115,85 @@ test("create → update → delete a section", async ({ page, processedDoc }) =>
   await expect
     .poll(() => sectionCount(page, sectionsUrl), { timeout: 15_000 })
     .toBe(0);
+});
+
+test("create → update → delete a section from the keyboard", async ({
+  page,
+  processedDoc,
+}) => {
+  test.setTimeout(180_000);
+
+  const { docApiUrl, viewerUrl } = processedDoc;
+  const sectionsUrl = `${docApiUrl}sections/`;
+
+  await page.goto(viewerUrl);
+  await expectPdfRendered(page);
+
+  const form = await openSectionsModal(page, { keyboard: true });
+  const newRow = form.locator("tr#section-new");
+
+  // --- CREATE -----------------------------------------------------------
+  const pageNumber = newRow.locator("input[name='page_number']");
+  await tabTo(page, pageNumber);
+  await typeInto(pageNumber, "1");
+  await tabTo(page, newRow.locator("input[name='title']"), { max: 1 });
+  await page.keyboard.type("Keyboard section");
+
+  const createResponse = page.waitForResponse(
+    (r) => r.url().endsWith("/sections/") && r.request().method() === "POST",
+  );
+  await tabTo(page, newRow.getByRole("button", { name: "Add New Section" }), {
+    max: 1,
+  });
+  await page.keyboard.press("Enter");
+  const created = await createResponse;
+  expect(created.ok()).toBeTruthy();
+  const section = await created.json();
+  expect(section).toMatchObject({ title: "Keyboard section", page_number: 0 });
+
+  // --- UPDATE -----------------------------------------------------------
+  const savedRow = form.locator(`tr#section-${section.id}`);
+  const savedTitle = savedRow.locator("input[name='title']");
+  await expect(savedTitle).toHaveValue("Keyboard section");
+  // The add clears the new row last, after its reload has landed.
+  await expect(newRow.locator("input[name='title']")).toHaveValue("");
+
+  // The saved row sits above the new one.
+  await tabTo(page, savedTitle, { back: true });
+  await typeInto(savedTitle, "Keyboard section (edited)");
+  const updateResponse = page.waitForResponse(
+    (r) =>
+      r.url().includes(`/sections/${section.id}/`) &&
+      r.request().method() === "PATCH",
+  );
+  await tabTo(page, savedRow.getByRole("button", { name: "Update Section" }), {
+    max: 1,
+  });
+  await page.keyboard.press("Enter");
+  expect((await (await updateResponse).json()).title).toBe(
+    "Keyboard section (edited)",
+  );
+
+  // --- DELETE -----------------------------------------------------------
+  const deleteResponse = page.waitForResponse(
+    (r) =>
+      r.url().includes(`/sections/${section.id}/`) &&
+      r.request().method() === "DELETE",
+  );
+  await tabTo(page, savedRow.getByRole("button", { name: "Delete" }), {
+    max: 1,
+  });
+  await page.keyboard.press("Enter");
+  expect((await deleteResponse).ok()).toBeTruthy();
+  await expect
+    .poll(() => sectionCount(page, sectionsUrl), { timeout: 15_000 })
+    .toBe(0);
+
+  // --- CLOSE ------------------------------------------------------------
+  const done = form.getByRole("button", { name: "Done" });
+  await tabTo(page, done);
+  await press(done, "Enter");
+  await expect(form).toBeHidden();
 });
 
 // Regression guard: users fill the row and click the prominent "Done" — it must
