@@ -3,7 +3,7 @@ Invite a new collaborator to a project
 -->
 <script lang="ts">
   import { SQUARELET_BASE } from "@/config/config.js";
-  import type { Project, SquareletUser, ValidationError } from "$lib/api/types";
+  import type { Project, SquareletUser, APIErrors } from "$lib/api/types";
 
   import { enhance } from "$app/forms";
 
@@ -17,6 +17,7 @@ Invite a new collaborator to a project
   import UserListItem from "./UserListItem.svelte";
 
   import { canonicalUrl } from "$lib/api/projects";
+  import { normalizeErrors } from "$lib/utils";
 
   interface Props {
     project: Project;
@@ -25,7 +26,12 @@ Invite a new collaborator to a project
 
   let { project, onclose }: Props = $props();
 
-  let errors: ValidationError = $state({});
+  let errors = $state<APIErrors>({});
+  let formattedErrors = $derived(
+    normalizeErrors(errors)
+      .flatMap(({ messages }) => messages)
+      .join("\n"),
+  );
 
   let action = $derived(new URL("?/invite", canonicalUrl(project)).href);
 
@@ -84,9 +90,9 @@ Invite a new collaborator to a project
       {/snippet}
     </Select>
     {#snippet error()}
-      {#if errors.user}
+      {#if formattedErrors}
         <p class="error">
-          {@html errors.user.join("\n")}
+          {@html formattedErrors}
         </p>
       {/if}
     {/snippet}
