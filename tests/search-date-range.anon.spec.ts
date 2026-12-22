@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { FROM_PAGE_TOP, press, tabTo } from "./helpers/keyboard";
+
 // Regression coverage for #1312: date-range searches must reach Solr as a
 // working filter. Two things are required and both regressed before:
 //   1. Bare YYYY-MM-DD bounds need `T00:00:00Z` / `T23:59:59Z` time suffixes.
@@ -13,8 +15,11 @@ function currentQuery(page: Page): string {
   return new URL(page.url()).searchParams.get("q") ?? "";
 }
 
-/** Open the search editor on the document list and focus it. */
-async function focusSearchEditor(page: Page) {
+/**
+ * Open the search editor on the document list and focus it, by clicking or, with
+ * `keyboard`, by tabbing.
+ */
+async function focusSearchEditor(page: Page, { keyboard = false } = {}) {
   await page.goto("/documents/");
   // ProseMirror mounts its contenteditable as a `.ProseMirror` child, but only
   // after the page hydrates and the document list finishes loading. That can
@@ -22,16 +27,17 @@ async function focusSearchEditor(page: Page) {
   // the mount explicit headroom.
   const editor = page.locator(".prosemirror-editor .ProseMirror");
   await expect(editor).toBeVisible({ timeout: 15_000 });
-  await editor.click();
+  if (keyboard) await tabTo(page, editor, { max: FROM_PAGE_TOP });
+  else await editor.click();
   return editor;
 }
 
 /** Type a field name and press Enter to drop into its range builder. */
 async function openRangeBuilder(page: Page, field: string) {
   const editor = page.locator(".prosemirror-editor .ProseMirror");
-  // pressSequentially focuses and dispatches real keystrokes, which the
-  // autocomplete plugin needs to detect the field trigger.
-  await editor.pressSequentially(field);
+  await expect(editor).toBeFocused();
+  // The autocomplete plugin needs real keystrokes to detect the field trigger.
+  await page.keyboard.type(field);
   // The field-suggestion dropdown should appear with the typed field.
   await expect(page.locator(".search-autocomplete")).toBeVisible();
   // Enter selects the highlighted field suggestion and enters the range stage.
@@ -99,6 +105,91 @@ test("fixed single day becomes an escaped, day-spanning range", async ({
   expect(currentQuery(page)).toContain(
     "created_at:[2024-06-15T00\\:00\\:00Z TO 2024-06-15T23\\:59\\:59Z]",
   );
+});
+
+test("date ranges can be entered from the keyboard", async ({ page }) => {
+  await focusSearchEditor(page, { keyboard: true });
+  await openRangeBuilder(page, "created_at");
+
+  // Date inputs take digits in the browser's locale order; Playwright's
+  // default is en-US.
+  const builder = page.locator(".search-ac-range");
+  const start = builder.locator('input[id$="-start"]');
+  const end = builder.locator('input[id$="-end"]');
+  await tabTo(page, start, { max: 20 });
+  await page.keyboard.type("01011900");
+  await expect(start).toHaveValue("1900-01-01");
+  await tabTo(page, end, { max: 3 });
+  await page.keyboard.type("12311900");
+  await expect(end).toHaveValue("1900-12-31");
+  await page.keyboard.press("Enter");
+
+  await page.waitForURL((url) =>
+    (url.searchParams.get("q") ?? "").includes("created_at:["),
+  );
+  expect(currentQuery(page)).toContain(
+    "created_at:[1900-01-01T00\\:00\\:00Z TO 1900-12-31T23\\:59\\:59Z]",
+  );
+});
+
+test("a fixed date can be entered from the keyboard", async ({ page }) => {
+  await focusSearchEditor(page, { keyboard: true });
+  await openRangeBuilder(page, "created_at");
+
+  const fixed = page.locator('.search-ac-range input[id$="-fixed"]');
+  await tabTo(page, fixed, { max: 2 });
+  await page.keyboard.type("06152024");
+  await expect(fixed).toHaveValue("2024-06-15");
+  await press(fixed, "Enter");
+
+  await page.waitForURL((url) =>
+    (url.searchParams.get("q") ?? "").includes("created_at:["),
+  );
+  expect(currentQuery(page)).toContain(
+    "created_at:[2024-06-15T00\\:00\\:00Z TO 2024-06-15T23\\:59\\:59Z]",
+  );
+});
+
+for (const key of ["Enter", "Space"]) {
+  test(`${key} activates the range builder's Insert buttons`, async ({
+    page,
+  }) => {
+    const insertButton = page.locator(".search-ac-range .search-ac-insert-btn");
+
+    await focusSearchEditor(page, { keyboard: true });
+    await openRangeBuilder(page, "created_at");
+    await tabTo(page, page.locator('.search-ac-range input[id$="-fixed"]'), {
+      max: 2,
+    });
+    await page.keyboard.type("06152024");
+    await tabTo(page, insertButton.first(), { max: 3 });
+    await page.keyboard.press(key);
+    await expect.poll(() => currentQuery(page)).toContain("2024-06-15T00");
+
+    await focusSearchEditor(page, { keyboard: true });
+    await openRangeBuilder(page, "created_at");
+    await tabTo(page, page.locator('.search-ac-range input[id$="-end"]'), {
+      max: 20,
+    });
+    await page.keyboard.type("12311900");
+    await tabTo(page, insertButton.last(), { max: 3 });
+    await page.keyboard.press(key);
+    await expect
+      .poll(() => currentQuery(page))
+      .toContain("[* TO 1900-12-31T23");
+  });
+}
+
+test("clicking a range shortcut inserts it", async ({ page }) => {
+  await focusSearchEditor(page);
+  await openRangeBuilder(page, "created_at");
+
+  // Focusing an input first moves focus out of the editor.
+  await page.locator('.search-ac-range input[id$="-fixed"]').click();
+  await page.locator(".search-ac-range").getByRole("option").first().click();
+
+  await expect.poll(() => currentQuery(page)).toContain("created_at:[");
+  await expect(page.locator(".search-ac-range")).toBeHidden();
 });
 
 test("a bare-date range loaded from the URL is normalized on submit", async ({

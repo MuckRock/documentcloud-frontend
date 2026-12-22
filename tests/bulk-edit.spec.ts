@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { test, expect } from "./helpers/fixtures";
+import { FROM_PAGE_TOP, press, tabTo } from "./helpers/keyboard";
 
 // Nothing here saves, so the shared `multiPageDoc` is never modified.
 
@@ -164,9 +165,8 @@ test("undoes the last edit", async ({ page }) => {
 test("selects a page from the keyboard", async ({ page }) => {
   const box = checkbox(page, 1);
 
-  await box.focus();
-  await expect(box).toBeFocused();
-  await page.keyboard.press("Space");
+  await tabTo(page, box, { max: FROM_PAGE_TOP });
+  await press(box, "Space");
 
   await expect(box).toBeChecked();
 });

@@ -70,6 +70,15 @@ The workflow's "Verify the Squarelet login page is not blocked by Cloudflare" st
 - `openModalForm(trigger, form)` — clicks a trigger and retries until the modal's form appears (works around the hydration race; see below).
 - `deleteDocument(page, docApiUrl, referer)` — deletes a document straight through the API (CSRF from the cookie). Used as a cleanup safety net.
 
+`helpers/keyboard.ts`, for driving forms with real key presses. None of these call `.focus()`, which also works on elements a keyboard user can't reach:
+
+- `tabTo(page, target, { max, back })` — presses Tab (Shift+Tab with `back`) until the target has focus, failing after `max` presses. The only helper that moves focus. Keep `max` small inside a form so it also checks tab order; use `FROM_PAGE_TOP` to reach a control after a page load.
+- `press(target, key)` — presses a key, failing unless the target already has focus.
+- `typeInto(field, value)` — replaces a text field's value with keystrokes, failing unless it already has focus.
+- `choosePublicAccess(form)` — tabs to an access-level radio group and arrows from private to public.
+
+`uploadDocument`, `createProject` and `openModalForm` also take `keyboard: true`, which swaps their clicks for key presses.
+
 `helpers/fixtures.ts` extends Playwright's `test` with document fixtures. Import `test` and `expect` from here rather than `@playwright/test` to use them:
 
 - `processedDoc` — a freshly uploaded, fully processed single-page throwaway document, deleted in teardown. Test-scoped, so each test gets its own. Tests that assert on the title should upload their own instead, to control it.
@@ -94,6 +103,16 @@ The workflow's "Verify the Squarelet login page is not blocked by Cloudflare" st
 ### Known dev-backend limitation: image-rendering reprocess paths
 
 Redaction and force-OCR reprocessing both rasterize page images, which on the dev backend fails (`libpng16.so.16` missing in the processing worker), leaving the document `status: error`. This is infra, not a frontend bug. The specs are scoped around it: the redaction test asserts the redaction submits and the doc re-enters processing (not that it finishes), and the reprocess test uses a **plain** reprocess (no force OCR), which completes. See `notes/backend-redaction-libpng-error.md` for the debugging runbook.
+
+## Keyboard coverage
+
+Every spec that submits a form has a `… from the keyboard` counterpart to its pointer test. When you add a form, cover both. For the keyboard test:
+
+- Move focus with `tabTo`, never `.focus()` or a click, so the test fails if a control can't be reached.
+- Submit by pressing Enter **in a text field**, not only on the submit button. The browser clicks the form's first submit button, so any `<button>` without `type="button"` that comes earlier hijacks Enter. jsdom doesn't reproduce this.
+- Assert on the saved values, including the switches you didn't touch.
+- Drawing a note or redaction region is pointer-only, so those tests draw with the mouse and use the keyboard from there.
+- Modals take focus when they open (on their `autofocus` field, if any) and return it to the trigger on close, so a test can Tab to the first field from there.
 
 ## Writing e2e tests here — lessons learned
 

@@ -607,9 +607,7 @@ describe("SearchEditor", () => {
       ) as NodeListOf<HTMLButtonElement>;
       const insertBtn = insertBtns[1];
       await act(() => {
-        insertBtn?.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true }),
-        );
+        insertBtn?.click();
       });
 
       // The range atom should have Solr-compatible dates
@@ -648,9 +646,7 @@ describe("SearchEditor", () => {
         ".search-ac-insert-btn",
       ) as NodeListOf<HTMLButtonElement>;
       await act(() => {
-        insertBtns[1]?.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true }),
-        );
+        insertBtns[1]?.click();
       });
 
       let rangeFound = false;
@@ -688,9 +684,7 @@ describe("SearchEditor", () => {
         ".search-ac-insert-btn",
       ) as NodeListOf<HTMLButtonElement>;
       await act(() => {
-        insertBtns[1]?.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true }),
-        );
+        insertBtns[1]?.click();
       });
 
       let rangeFound = false;
@@ -771,9 +765,7 @@ describe("SearchEditor", () => {
       ) as NodeListOf<HTMLButtonElement>;
       const insertBtn = insertBtns[1];
       await act(() => {
-        insertBtn?.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true }),
-        );
+        insertBtn?.click();
       });
 
       let rangeFound = false;
@@ -842,9 +834,7 @@ describe("SearchEditor", () => {
         ".search-ac-insert-btn",
       ) as NodeListOf<HTMLButtonElement>;
       await act(() => {
-        insertBtns[0]?.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true }),
-        );
+        insertBtns[0]?.click();
       });
 
       // A single day should produce a range spanning that whole day, not a
@@ -885,9 +875,7 @@ describe("SearchEditor", () => {
         ".search-ac-insert-btn",
       ) as NodeListOf<HTMLButtonElement>;
       await act(() => {
-        insertBtns[0]?.dispatchEvent(
-          new MouseEvent("mousedown", { bubbles: true }),
-        );
+        insertBtns[0]?.click();
       });
 
       let atomFound = false;

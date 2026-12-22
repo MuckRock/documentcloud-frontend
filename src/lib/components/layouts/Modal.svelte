@@ -27,6 +27,7 @@ of the $modal store. These are used to set the active modal on any given page.
   import type { Nullable } from "$lib/api/types";
   import type { Snippet } from "svelte";
 
+  import { onDestroy, onMount, tick } from "svelte";
   import { quintOut } from "svelte/easing";
   import { fade, fly } from "svelte/transition";
   import { XCircle24 } from "svelte-octicons";
@@ -40,6 +41,29 @@ of the $modal store. These are used to set the active modal on any given page.
 
   let { title, children, onclose }: Props = $props();
 
+  const titleId = $props.id();
+
+  let dialog: HTMLElement | undefined = $state();
+  let opener: Element | null = null;
+
+  onMount(async () => {
+    opener = document.activeElement;
+    // Portal moves this element after it mounts, which would drop focus.
+    await tick();
+    if (!dialog) return;
+    const target = dialog.querySelector<HTMLElement>("[autofocus]") ?? dialog;
+    target.focus({ preventScroll: true });
+  });
+
+  onDestroy(() => {
+    if (!(opener instanceof HTMLElement) || !opener.isConnected) return;
+    // Leave focus alone if the user has already moved it elsewhere.
+    const active = document.activeElement;
+    if (active === document.body || dialog?.contains(active)) {
+      opener.focus({ preventScroll: true });
+    }
+  });
+
   function onKeydown(e: KeyboardEvent) {
     if (e.key === "Escape") {
       onclose?.();
@@ -51,10 +75,14 @@ of the $modal store. These are used to set the active modal on any given page.
 
 <div class="backdrop" transition:fade={{ duration: 200 }}>
   <div
+    bind:this={dialog}
     class="dialog card"
+    role="dialog"
+    aria-labelledby={title ? titleId : undefined}
+    tabindex="-1"
     transition:fly={{ duration: 400, easing: quintOut, y: "25vw" }}
   >
-    <header>
+    <header id={titleId}>
       <Button minW={false} ghost mode="primary" onclick={() => onclose?.()}>
         <XCircle24 />
       </Button>
@@ -96,6 +124,10 @@ of the $modal store. These are used to set the active modal on any given page.
     border-radius: var(--font-md, 1rem);
     background: var(--white, #fff);
     box-shadow: 0px 4px 16px 4px #99a8b3;
+  }
+
+  .card:focus {
+    outline: none;
   }
 
   .card > header {
