@@ -6,10 +6,14 @@ exports[`Mailkey 1`] = `
     class="backdrop svelte-10x59h"
   >
     <div
+      aria-labelledby="c1"
       class="dialog card svelte-10x59h"
+      role="dialog"
+      tabindex="-1"
     >
       <header
         class="svelte-10x59h"
+        id="c1"
       >
         <!---->
         <button
@@ -125,10 +129,14 @@ exports[`Mailkey 2`] = `
     class="backdrop svelte-10x59h"
   >
     <div
+      aria-labelledby="c2"
       class="dialog card svelte-10x59h"
+      role="dialog"
+      tabindex="-1"
     >
       <header
         class="svelte-10x59h"
+        id="c2"
       >
         <!---->
         <button
