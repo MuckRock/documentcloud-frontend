@@ -86,6 +86,11 @@ Project access input
     fill: var(--blue-5);
   }
 
+  .option:has(:focus-visible) {
+    outline: 2px solid var(--blue-3);
+    outline-offset: 1px;
+  }
+
   .detail {
     cursor: pointer;
   }
