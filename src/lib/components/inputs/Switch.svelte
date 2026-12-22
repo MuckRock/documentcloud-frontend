@@ -26,6 +26,7 @@
 
 <div class="switch" class:disabled>
   <button
+    type="button"
     {disabled}
     role="switch"
     aria-checked={checked}
