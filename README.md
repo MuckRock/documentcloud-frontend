@@ -106,6 +106,62 @@ Run the relevant `npm install ...` command and then get the change mirrored on t
 [documentcloud]: https://github.com/MuckRock/documentcloud
 [squarelet]: https://github.com/muckrock/squarelet
 
+#### Updating existing dependencies
+
+Keep upgrades small so that regressions are easier to identify. Use the Node.js version in `.node-version` and a compatible npm 11 release (`node --version` and `npm --version`). npm 10 has previously failed to resolve the `$@sveltejs/vite-plugin-svelte` override (see [#1472](https://github.com/MuckRock/documentcloud-frontend/pull/1472)). Keep the repository's `.npmrc` settings intact, including the minimum release age and disabled lifecycle scripts.
+
+1. Create a branch from an up-to-date `main` and record a baseline with the existing lockfile. The checks below mirror the unit-test and type-check CI workflow:
+
+   ```bash
+   npm ci --include=dev
+   export NODE_ENV=production PUBLIC_ENV=development
+   npm run sync
+   npm run build
+   npm run test:unit
+   npm run check
+   ```
+
+   If a baseline check already fails, investigate or record it before upgrading. Do not attribute it to the upgrade or hide it.
+
+2. Inspect the package and the available releases before installing anything:
+
+   ```bash
+   npm outdated <package>
+   npm explain <package>
+   npm view <package>@<version> engines peerDependencies
+   ```
+
+   Replace the placeholders with a specific package and version. `npm outdated` lists the installed version, the newest version allowed by the existing range, and the latest release. For a security alert, choose a release that contains the fix and check its release notes and compatibility requirements. A nonzero exit from `npm outdated` can simply mean updates are available.
+
+3. Prefer an update within the current major version (patch or minor), unless the fix requires a breaking change. If the desired version is already permitted by `package.json`, `npm update <package> --include=dev --package-lock-only` can update the lockfile without intentionally widening the declared range. The clean install in step 4 then installs that resolution. To change the declared version, install a specific reviewed release:
+
+   ```bash
+   npm install --include=dev <package>@<version>
+   # For an existing development dependency, use --save-dev instead:
+   npm install --include=dev --save-dev <package>@<version>
+   # If the existing declaration is an exact pin, retain it with --save-exact.
+   ```
+
+   Use the command appropriate to the dependency, not both. Check related peer dependencies together (for example, the Storybook packages). Avoid updating the entire dependency tree, using `--force`, or relaxing the project's installation protections simply to make an installation succeed. For transitive dependencies, inspect which direct dependency brings them in with `npm explain`; do not add an unrelated direct dependency just to silence an alert.
+
+4. Inspect what actually changed and redo the clean baseline checks:
+
+   ```bash
+   git diff -- package.json package-lock.json
+   npm ci --include=dev
+   npm ls <package>
+   npm run sync
+   npm run build
+   npm run test:unit
+   npm run check
+   ```
+
+   Review unexpected changes in the lockfile, including transitive dependencies and peer versions. If applicable, run the relevant browser or Storybook tests as well (see the sections below); use the local stack or an approved preview, never production credentials. If you also use the Docker development stack, run `make install` to bring its installed dependencies in sync with the updated lockfile.
+
+5. For a **major** version upgrade, use a separate branch or pull request. Read the package's migration guide and changelog, check supported Node and peer versions, update any related dependencies as a coherent set, and adjust application code or configuration where necessary. Use the same checks above plus targeted regression tests for affected features. Treat pre-1.0 dependencies with similar care because minor updates can be breaking. Do not regenerate failing snapshots merely to make tests pass: verify that the change is expected.
+
+6. Commit the intended manifest and lockfile changes together (or only the lockfile when the declared range did not change). In the pull request, identify the old and new versions, why the update was needed, any compatibility or migration considerations, and the checks that passed. If the update fails, keep the failed attempt isolated on its branch or discard it without touching `main`.
+
 #### Cleaning up dependencies
 
 We've added [knip](https://knip.dev/) to our workflow to help clean up unused files and dependencies. Run it with `npm run knip` to lint the codebase. Knip is an imperfect tool, so be sure to check for errors before committing and pushing changes. It's generally safe to leave unused files in the codebase.
