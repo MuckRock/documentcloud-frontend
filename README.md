@@ -100,7 +100,15 @@ Without them, feedback submissions fail with a "Zendesk is not configured" error
 
 ### Installing new packages
 
-Run the relevant `npm install ...` command and then get the change mirrored on the Docker image by running `make install`.
+Run the relevant `npm install ...` command. If you use the local Docker stack, stop the running containers, install the updated dependencies, and start the stack again:
+
+```bash
+make down
+make install
+make dev
+```
+
+This prevents the running Vite server from continuing to serve previously installed dependencies.
 
 [muckrock]: https://github.com/MuckRock/muckrock
 [documentcloud]: https://github.com/MuckRock/documentcloud
@@ -108,12 +116,13 @@ Run the relevant `npm install ...` command and then get the change mirrored on t
 
 #### Updating existing dependencies
 
-Keep upgrades small so that regressions are easier to identify. Use the Node.js version in `.node-version` and a compatible npm 11 release (`node --version` and `npm --version`). npm 10 has previously failed to resolve the `$@sveltejs/vite-plugin-svelte` override (see [#1472](https://github.com/MuckRock/documentcloud-frontend/pull/1472)). Keep the repository's `.npmrc` settings intact, including the minimum release age and disabled lifecycle scripts.
+Keep upgrades small so that regressions are easier to identify. Use the Node.js version in `.node-version` and verify `node --version` and `npm --version`. The project's minimum release age protection requires npm 11.10 or later. Keep the repository's `.npmrc` settings intact, including the three-day minimum release age and disabled lifecycle scripts.
 
 1. Create a branch from an up-to-date `main` and record a baseline with the existing lockfile. The checks below mirror the unit-test and type-check CI workflow:
 
    ```bash
    npm ci --include=dev
+   npm audit --include=dev
    export NODE_ENV=production PUBLIC_ENV=development
    npm run sync
    npm run build
@@ -121,7 +130,7 @@ Keep upgrades small so that regressions are easier to identify. Use the Node.js 
    npm run check
    ```
 
-   If a baseline check already fails, investigate or record it before upgrading. Do not attribute it to the upgrade or hide it.
+   Record the audit findings alongside the test results. `npm audit` can exit nonzero when it reports vulnerabilities; distinguish those findings from a registry or other execution error. If a baseline check already fails, investigate or record it before upgrading. Do not attribute it to the upgrade or hide it.
 
 2. Inspect the package and the available releases before installing anything:
 
@@ -144,19 +153,36 @@ Keep upgrades small so that regressions are easier to identify. Use the Node.js 
 
    Use the command appropriate to the dependency, not both. Check related peer dependencies together (for example, the Storybook packages). Avoid updating the entire dependency tree, using `--force`, or relaxing the project's installation protections simply to make an installation succeed. For transitive dependencies, inspect which direct dependency brings them in with `npm explain`; do not add an unrelated direct dependency just to silence an alert.
 
+   If an urgent security fix is newer than the project's three-day release-age cutoff, verify the advisory, the specific fixed version, and its compatibility first. For that reviewed update only, override the cutoff on the installation command:
+
+   ```bash
+   npm install --include=dev --min-release-age=0 <package>@<version>
+   ```
+
+   Use `--save-dev` or `--save-exact` as appropriate to the existing dependency declaration. Do not change `.npmrc`. This override applies to the installation invocation, so review the entire lockfile diff and confirm that no unrelated new releases were pulled in. Run the regular checks and audit afterward with the repository's normal protections.
+
 4. Inspect what actually changed and redo the clean baseline checks:
 
    ```bash
    git diff -- package.json package-lock.json
    npm ci --include=dev
    npm ls <package>
+   npm audit --include=dev
    npm run sync
    npm run build
    npm run test:unit
    npm run check
    ```
 
-   Review unexpected changes in the lockfile, including transitive dependencies and peer versions. If applicable, run the relevant browser or Storybook tests as well (see the sections below); use the local stack or an approved preview, never production credentials. If you also use the Docker development stack, run `make install` to bring its installed dependencies in sync with the updated lockfile.
+   Review unexpected changes in the lockfile, including transitive dependencies and peer versions. Compare the new audit findings to the baseline rather than automatically running `npm audit fix` or using `--force`. If applicable, run the relevant browser or Storybook tests as well (see the sections below); use the local stack or an approved preview, never production credentials. If you also use the Docker development stack, stop and reinstall before restarting:
+
+   ```bash
+   make down
+   make install
+   make dev
+   ```
+
+   This ensures the restarted Vite process uses the updated dependencies.
 
 5. For a **major** version upgrade, use a separate branch or pull request. Read the package's migration guide and changelog, check supported Node and peer versions, update any related dependencies as a coherent set, and adjust application code or configuration where necessary. Use the same checks above plus targeted regression tests for affected features. Treat pre-1.0 dependencies with similar care because minor updates can be breaking. Do not regenerate failing snapshots merely to make tests pass: verify that the change is expected.
 
